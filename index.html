@@ -6,20 +6,27 @@
   <title>Ananthapuramu District — UDISE+ Enrolment Trend Analysis & AWP&B 2027–28</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    :root { --background:#f4f6fb; --content:#eef2f7; --card:#ffffff; --border:#d8e0ec; --foreground:#0f172a; --muted-foreground:#475569; --primary:#1d4ed8; --primary-foreground:#ffffff; --warning:#d97706; } 
+    :root { --background:#f1f5f9; --content:#e9eff7; --card:#ffffff; --border:#d4deec; --foreground:#0f172a; --muted-foreground:#475569; --primary:#1d4ed8; --primary-foreground:#ffffff; --warning:#d97706; }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    .tab-btn { transition: all .15s ease; }
-    .tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
-    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table.dt { width: 100%; border-collapse: collapse; font-size: 12px; }
-    table.dt th { background: var(--content); color: var(--foreground); font-weight: 600; text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 2; }
-    table.dt td { padding: 6px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    table.dt tr:hover td { background: var(--content); }
+    html, body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.45; width: 100%; overflow-x: hidden; }
+    .tab-btn { transition: all .15s ease; font-size: 13px !important; font-weight: 600 !important; padding: 6px 13px !important; background: var(--card); color: var(--foreground); }
+    .tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); box-shadow: 0 2px 6px rgba(29,78,216,.28); }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.04); transition: box-shadow .15s ease; }
+    .kpi-card:hover { box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+    .kpi-card > div:nth-child(1) { font-size: 13px !important; font-weight: 600 !important; }
+    .kpi-card > div:nth-child(2) { font-size: 26px !important; line-height: 1.2 !important; letter-spacing: -0.02em; }
+    .kpi-card > div:nth-child(3) { font-size: 12.5px !important; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .panel h2 { font-size: 16px !important; line-height: 1.3; }
+    .panel h3 { font-size: 15px !important; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; width: 100%; }
+    table.dt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.dt th { background: var(--content); color: var(--foreground); font-weight: 700; text-align: left; padding: 9px 11px; border-bottom: 1.5px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 2; font-size: 13px; }
+    table.dt td { padding: 8px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    table.dt tbody tr:nth-child(even) td { background: rgba(241,245,249,.45); }
+    table.dt tbody tr:hover td { background: rgba(29,78,216,.06); }
     table.dt .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .b-hg { background: #14532d; color: #dcfce7; }
     .b-mg { background: #166534; color: #bbf7d0; }
     .b-st { background: #854d0e; color: #fef9c3; }
@@ -30,18 +37,20 @@
     .b-purp { background: #581c87; color: #f3e8ff; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; color: #000 !important; }
-      .panel, .kpi-card { break-inside: avoid; border: 1px solid #ccc !important; }
+      body { background: #fff !important; color: #000 !important; font-size: 12px !important; }
+      .panel, .kpi-card { break-inside: avoid; border: 1px solid #ccc !important; box-shadow: none !important; }
     }
     svg text { font-family: system-ui, -apple-system, sans-serif; }
-    .tooltip { position: fixed; pointer-events: none; z-index: 9999; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.22); max-width: 280px; display: none; }
-    .sel { background: var(--content); color: var(--foreground); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 12px; }
-    .btn { background: var(--content); color: var(--foreground); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
-    .btn:hover { border-color: var(--primary); }
+    .tooltip { position: fixed; pointer-events: none; z-index: 9999; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.22); max-width: 320px; display: none; }
+    .sel { background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; }
+    .sel:focus { outline: 2px solid rgba(29,78,216,.25); border-color: var(--primary); }
+    .btn { background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 6px 13px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
     .btn-pri { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .btn-pri:hover { filter: brightness(1.08); color: var(--primary-foreground); }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
-    .chart-scroll { overflow-x: auto; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 920px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 24px; }
+    .chart-scroll { overflow-x: auto; width: 100%; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -52,9 +61,9 @@
     <div class="modal-box space-y-4">
       <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
         <div>
-          <div class="text-xs text-[var(--muted-foreground)] font-mono" id="mUdise"></div>
+          <div class="text-[13px] text-[var(--muted-foreground)] font-mono" id="mUdise"></div>
           <h3 class="text-lg font-bold" id="mName"></h3>
-          <div class="text-xs text-[var(--muted-foreground)] mt-1" id="mMeta"></div>
+          <div class="text-[13px] text-[var(--muted-foreground)] mt-1" id="mMeta"></div>
         </div>
         <button class="btn" onclick="closeModal()">Close</button>
       </div>
@@ -64,17 +73,17 @@
 
   <!-- HEADER -->
   <header class="border-b border-[var(--border)] bg-[var(--card)] sticky top-0 z-30">
-    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="badge b-info">Samagra Shiksha – Andhra Pradesh</span>
           <span class="badge b-purp">AWP&amp;B 2027–28</span>
           <span class="badge b-mg">32 Mandals (AY 2026–27 Scope)</span>
         </div>
-        <h1 class="text-base sm:text-lg font-bold mt-1 leading-tight">
+        <h1 class="text-lg sm:text-xl font-extrabold mt-1 leading-tight tracking-tight">
           Ananthapuramu District — Student Enrolment Trend Analysis &amp; Strategic Planning System
         </h1>
-        <p class="text-xs text-[var(--muted-foreground)]">
+        <p class="text-[13px] text-[var(--muted-foreground)]">
           UDISE+ Source (2018–19 to 2026–27) • AP 13-District Benchmark (2011–12 to 2024–25) • Verified Minority Double-Count Removed (0-Diff Reconciliation)
         </p>
       </div>
@@ -86,7 +95,7 @@
 
     <!-- GLOBAL FILTER BAR -->
     <div class="border-t border-[var(--border)] bg-[var(--content)] no-print">
-      <div class="max-w-[1440px] mx-auto px-4 py-2 flex flex-wrap items-center gap-2 text-xs">
+      <div class="w-full px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-2.5 text-[13.5px]">
         <button class="btn sm:hidden" onclick="document.getElementById('filterInner').classList.toggle('hidden')">Filters ▾</button>
         <div id="filterInner" class="hidden sm:flex flex-wrap items-center gap-2 w-full">
           <label class="flex items-center gap-1"><span class="text-[var(--muted-foreground)]">Year:</span>
@@ -153,29 +162,23 @@
 
     <!-- TABS -->
     <div class="border-t border-[var(--border)] bg-[var(--card)] no-print">
-      <div id="tabBar" class="max-w-[1440px] mx-auto px-4 py-2 flex gap-1.5 overflow-x-auto whitespace-nowrap"></div>
+      <div id="tabBar" class="w-full px-4 sm:px-6 py-2 flex flex-wrap gap-1.5 items-center"></div>
     </div>
   </header>
 
-  <main class="max-w-[1440px] mx-auto px-4 py-4 space-y-4">
-    <!-- DATA INTEGRITY BANNER -->
-    <div class="panel border-l-4" style="border-left-color: var(--warning); padding: 10px 14px;">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
-          <strong class="font-semibold">Critical Data Integrity Fixes Applied:</strong>
-          (1) <strong>2026–27 Scope:</strong> Filtered strictly to the 32 mandals present in AY 2026–27 (32 erstwhile SSS mandals excluded).
-          (2) <strong>Minority Double-Count Removed:</strong> Source sheets <code>2018-19</code>–<code>2025-26</code> included non-additive minority religion rows (~48,765 students in 2025–26); excluding them reconciles <strong>0-diff</strong> with the official AP Word document across 2018–19 to 2021–22.
-          (3) <strong>ATP Urban Split:</strong> <code>282264 ANANTAPUR(URBAN)</code> (252 schools) was split from <code>282225</code> in 2026–27.
-          (4) <strong>Missing 2026–27 KVs:</strong> 3 PM SHRI Kendriya Vidyalayas (1,162 students in 2025–26) are absent from <code>2026-27</code> export.
-        </div>
-        <button class="btn text-xs no-print" onclick="setTab('validation')">View Full Audit →</button>
+  <main class="w-full px-4 sm:px-6 py-4 space-y-4">
+    <!-- DATA INTEGRITY BANNER (Compact) -->
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] border-l-4 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px]" style="border-left-color: var(--warning);">
+      <div>
+        <strong>Data Verified (0-Diff):</strong> 32 Mandals (AY 2026–27) • Minority double-count removed • Code 61 → Private Unaided • ATP Urban split handled • 3 KVs absent in 2026–27.
       </div>
+      <button class="btn py-1 px-2.5 text-xs no-print" onclick="setTab('validation')">View Full Audit →</button>
     </div>
 
     <div id="viewRoot" class="space-y-4"></div>
   </main>
 
-  <footer class="max-w-[1440px] mx-auto px-4 py-6 text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] mt-8">
+  <footer class="w-full px-4 sm:px-6 py-6 text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] mt-8">
     Prepared for Samagra Shiksha – Andhra Pradesh • District Project Office, Ananthapuramu • Data Sources: Google Sheet <code>UDISE trend Analysis</code> &amp; Attached AP 13-District Historical Trends (2011–12 to 2024–25) &amp; Practice Handout (24-12-2026) • Generated 25-12-2026. All unverified unit costs and unavailable administrative fields are explicitly flagged rather than assumed.
   </footer>
 
@@ -523,7 +526,7 @@ function svgLineChart(labels, seriesList, opts={}) {
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   let allV = [];
   for (const s of seriesList) for (const v of s.data) if (v !== null && v !== undefined) allV.push(v);
-  if (!allV.length) return '<div class="text-xs text-[var(--muted-foreground)] p-4">No data for current filter.</div>';
+  if (!allV.length) return '<div class="text-[13px] text-[var(--muted-foreground)] p-4">No data for current filter.</div>';
   let minV = opts.minZero ? 0 : Math.min(...allV);
   let maxV = Math.max(...allV);
   if (minV === maxV) { minV *= 0.9; maxV *= 1.1 || 10; }
@@ -546,11 +549,11 @@ function svgLineChart(labels, seriesList, opts={}) {
     const gy = yPos(gv);
     g += `<line x1="${pad.l}" y1="${gy}" x2="${W-pad.r}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3" />`;
     const lbl = gv >= 100000 ? (gv/100000).toFixed(2)+'L' : gv >= 1000 ? (gv/1000).toFixed(1)+'k' : Math.round(gv);
-    g += `<text x="${pad.l-6}" y="${gy+4}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">${lbl}</text>`;
+    g += `<text x="${pad.l-6}" y="${gy+4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${lbl}</text>`;
   }
   labels.forEach((lb, i) => {
     const skip = labels.length > 10 && i % 2 === 1 && i !== labels.length - 1;
-    if (!skip) g += `<text x="${xPos(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">${esc(lb)}</text>`;
+    if (!skip) g += `<text x="${xPos(i)}" y="${H-12}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${esc(lb)}</text>`;
   });
 
   if (opts.band) {
@@ -604,12 +607,12 @@ function svgLineChart(labels, seriesList, opts={}) {
       placed.push(ly);
       const anc = i === 0 ? 'start' : (i === labels.length - 1 ? 'end' : 'middle');
       const lx = i === 0 ? xPos(i) - 2 : (i === labels.length - 1 ? xPos(i) + 2 : xPos(i));
-      g += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" font-size="10.5" font-weight="600" fill="${p.color}" style="paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none">${esc(p.txt)}</text>`;
+      g += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="${p.color}" style="paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none">${esc(p.txt)}</text>`;
     });
   }
 
   const legend = seriesList.map(s => `<span class="inline-flex items-center gap-1.5 text-xs"><span style="width:10px;height:3px;background:${s.color};display:inline-block;border-radius:2px"></span>${esc(s.name)}</span>`).join('');
-  return `<div class="flex flex-wrap gap-3 mb-2">${legend}</div><div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:${Math.min(W,540)}px;max-height:${H+14}px">${g}</svg></div>`;
+  return `<div class="flex flex-wrap gap-4 mb-2 text-[13px] font-medium">${legend}</div><div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:${Math.min(W,540)}px;max-height:${H+45}px">${g}</svg></div>`;
 }
 
 function svgDivergingBar(items, opts={}) {
@@ -627,11 +630,11 @@ function svgDivergingBar(items, opts={}) {
     const x = v >= 0 ? zeroX : zeroX - bw;
     const col = v >= 2 ? '#16a34a' : v >= 0 ? '#65a30d' : v > -2 ? '#eab308' : v > -10 ? '#ea580c' : '#dc2626';
     const tip = esc(`<strong>${it.label}</strong><br>Change: <b>${fmtPct(v)}</b>${it.extra?'<br>'+it.extra:''}`);
-    g += `<text x="${pad.l-8}" y="${y+14}" text-anchor="end" font-size="11" fill="var(--foreground)">${esc(it.label.slice(0,22))}</text>`;
+    g += `<text x="${pad.l-8}" y="${y+14}" text-anchor="end" font-size="12" fill="var(--foreground)">${esc(it.label.slice(0,22))}</text>`;
     g += `<rect x="${x}" y="${y+4}" width="${Math.max(1.5,bw)}" height="13" rx="3" fill="${col}" onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" style="cursor:pointer" />`;
     const lx = v >= 0 ? x + bw + 4 : x - 4;
     const anc = v >= 0 ? 'start' : 'end';
-    g += `<text x="${lx}" y="${y+14}" text-anchor="${anc}" font-size="11" font-weight="600" fill="var(--foreground)">${fmtPct(v,1)}</text>`;
+    g += `<text x="${lx}" y="${y+14}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--foreground)">${fmtPct(v,1)}</text>`;
   });
   return `<div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:500px">${g}</svg></div>`;
 }
@@ -639,7 +642,7 @@ function svgDivergingBar(items, opts={}) {
 function svgHorizBar(items, opts={}) {
   const W = opts.w || 640, rowH = opts.rowH || 24;
   const H = Math.max(120, items.length * rowH + 26);
-  const pad = { l: opts.padL || 170, r: 124, t: 10, b: 14 };
+  const pad = { l: opts.padL || 195, r: 138, t: 10, b: 14 };
   const iw = W - pad.l - pad.r;
   const maxV = Math.max(1, ...items.map(d => d.val || 0));
   let g = '';
@@ -648,9 +651,9 @@ function svgHorizBar(items, opts={}) {
     const bw = ((it.val || 0) / maxV) * iw;
     const col = it.color || SERIES[idx % SERIES.length];
     const tip = esc(`<strong>${it.label}</strong><br>${opts.fmtFn?opts.fmtFn(it.val):fmt(it.val)}${it.extra?'<br>'+it.extra:''}`);
-    g += `<text x="${pad.l-8}" y="${y+15}" text-anchor="end" font-size="11" fill="var(--foreground)">${esc(it.label.slice(0,24))}</text>`;
+    g += `<text x="${pad.l-8}" y="${y+15}" text-anchor="end" font-size="12" fill="var(--foreground)">${esc(it.label.slice(0,24))}</text>`;
     g += `<rect x="${pad.l}" y="${y+4}" width="${Math.max(2,bw)}" height="15" rx="4" fill="${col}" onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" style="cursor:pointer" />`;
-    g += `<text x="${pad.l+bw+6}" y="${y+15}" font-size="11" font-weight="600" fill="var(--foreground)">${it.lbl || fmt(it.val)}</text>`;
+    g += `<text x="${pad.l+bw+6}" y="${y+15}" font-size="12" font-weight="600" fill="var(--foreground)">${it.lbl || fmt(it.val)}</text>`;
   });
   return `<div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:460px">${g}</svg></div>`;
 }
@@ -702,7 +705,7 @@ function renderView() {
     validation: viewValidation,
     summary: viewSummary
   }[state.tab];
-  const chip = `<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs">
+  const chip = `<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[13.5px]">
     <div><strong>Active Report Scope:</strong> <span style="color:var(--primary)" class="font-semibold">${esc(activeFilterSummary())}</span></div>
     ${isFilteredSubset()?'<button class="btn py-0.5 px-2 text-[11px]" onclick="resetFilters()">Clear Filters</button>':'<span class="text-[var(--muted-foreground)]">Full 32-mandal district scope</span>'}
   </div>`;
@@ -711,9 +714,9 @@ function renderView() {
 
 function kpi(label, val, sub, accent='') {
   return `<div class="kpi-card">
-    <div class="text-xs text-[var(--muted-foreground)] font-medium">${label}</div>
+    <div class="text-[13px] text-[var(--muted-foreground)] font-medium">${label}</div>
     <div class="text-lg sm:text-xl font-bold mt-0.5 tabular-nums" ${accent?`style="color:${accent}"`:''}>${val}</div>
-    <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+    <div class="text-[12.5px] text-[var(--muted-foreground)] mt-0.5">${sub}</div>
   </div>`;
 }
 
@@ -795,7 +798,7 @@ function buildClsMgmtBlock() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">Class-Wise 5-Year Comparison — ${secTitle} (2022–23 to 2026–27)</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">${showAll?'Detailed bucket view active. Uncheck "Show All Managements" for compact Management Belongs report.':'Compact Management Belongs view. Check "Show All Managements" above to expand all buckets &amp; codes (10–98).'}</p>
+        <p class="text-[13px] text-[var(--muted-foreground)]">${showAll?'Detailed bucket view active. Uncheck "Show All Managements" for compact Management Belongs report.':'Compact Management Belongs view. Check "Show All Managements" above to expand all buckets &amp; codes (10–98).'}</p>
       </div>
       <select class="sel" onchange="state.cmFilter=this.value;renderView()">
         ${mgOpts.map(([v,l])=>`<option value="${v}" ${v===selMg?'selected':''}>${l}</option>`).join('')}
@@ -859,14 +862,23 @@ function viewMgmt5() {
     if (!byB.has(b)) byB.set(b, { name:b, sch:Array(5).fill(0), enr:Array(5).fill(0), pp:Array(5).fill(0) });
     return byB.get(b);
   };
-  // School counts dynamically from DATA.schools (respects Mandal, Mgmt Belongs, Mgmt)
-  for (const s of DATA.schools) {
-    if (!matchMandal(s[2])) continue;
-    if (!matchMgmt(s[5])) continue;
-    const bName = DATA.mgmtBuckets[s[5]];
-    const bo = ensureB(bName);
-    for (let k = 0; k < 5; k++) {
-      if (s[7 + k] !== null) bo.sch[k]++;
+  // School counts: exact full mgmtStats when Mandal='ALL' (captures schools closed in 2022–24!), else DATA.schools filtered by Mandal
+  if (state.mandal === 'ALL') {
+    for (const m of DATA.mgmtStats) {
+      const k = yIdxs.indexOf(m.yi);
+      if (k === -1) continue;
+      if (state.mgmtBelongs !== 'ALL' && m.group !== state.mgmtBelongs) continue;
+      if (state.mgmt !== 'ALL' && DATA.mgmtBuckets[Number(state.mgmt)] !== m.bucket) continue;
+      ensureB(m.bucket).sch[k] += m.schools;
+    }
+  } else {
+    for (const s of DATA.schools) {
+      if (!matchMandal(s[2])) continue;
+      if (!matchMgmt(s[5])) continue;
+      const bo = ensureB(DATA.mgmtBuckets[s[5]]);
+      for (let k = 0; k < 5; k++) {
+        if (s[7 + k] !== null) bo.sch[k]++;
+      }
     }
   }
   // Enrolment & PP dynamically from DATA.cube (respects Mandal, Mgmt Belongs, Mgmt, Stage, multi-select Classes, Gender!)
@@ -999,7 +1011,7 @@ function viewMgmt5() {
         <tr class="font-bold"><td colspan="2">TOTAL (C1–12)</td>${totEnr.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num">${(totEnr[4]-totEnr[0]>=0?'+':'')+fmt(totEnr[4]-totEnr[0])}</td><td class="num">${pctTd(totEnr[0],totEnr[4])}</td><td class="num">100.00%</td><td class="num">100.00%</td><td class="num">${totSch[4]?fmt(Math.round(totEnr[4]/totSch[4])):'—'}</td></tr>
       </tbody>
     </table></div>
-    <p class="text-[11px] text-[var(--muted-foreground)]"><strong>Pre-Primary (PP1–PP3) separate total:</strong> ${yLbls.map((y,k)=>`${y}: ${fmt(totPP[k])}`).join(' • ')} (~99.2% in Private Unaided in 2026–27). Share changes do not confirm student transfers without student-level APAAR/PEN tracking.</p>
+    <p class="text-[12.5px] text-[var(--muted-foreground)]"><strong>Pre-Primary (PP1–PP3) separate total:</strong> ${yLbls.map((y,k)=>`${y}: ${fmt(totPP[k])}`).join(' • ')} (~99.2% in Private Unaided in 2026–27). Share changes do not confirm student transfers without student-level APAAR/PEN tracking.</p>
   </div>
 
   <div class="panel space-y-2">
@@ -1129,7 +1141,7 @@ function viewDashboard() {
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Year-Wise Enrolment Trend (2018–19 to 2026–27)</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">32 Mandals, Caste-Only Reconciled</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">32 Mandals, Caste-Only Reconciled</span>
       </div>
       ${svgLineChart(DATA.years.map(y=>y.slice(2)), [
         { name: 'Total', color: '#2563eb', data: ys.map(x=>x.t), width: 2.8 },
@@ -1141,7 +1153,7 @@ function viewDashboard() {
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Educational Stage-Wise Trend (Classes I–XII)</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Primary vs UP vs Secondary vs HS</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">Primary vs UP vs Secondary vs HS</span>
       </div>
       ${svgLineChart(DATA.years.map(y=>y.slice(2)), stLines)}
     </div>
@@ -1149,15 +1161,15 @@ function viewDashboard() {
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Top Growth &amp; Decline Mandals (YoY %)</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">${state.combineAtp?'ATP R+U Combined':'Raw 32 Mandals'}</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">${state.combineAtp?'ATP R+U Combined':'Raw 32 Mandals'}</span>
       </div>
-      ${yi > 0 ? svgDivergingBar(mChartItems) : '<div class="text-xs text-[var(--muted-foreground)] p-4">Select 2019–20 or later for YoY comparison.</div>'}
+      ${yi > 0 ? svgDivergingBar(mChartItems) : '<div class="text-[13px] text-[var(--muted-foreground)] p-4">Select 2019–20 or later for YoY comparison.</div>'}
     </div>
 
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">${state.showAllMgmt?'Management-Wise':'Management Belongs'} Enrolment Share (${yr})</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Share ≠ confirmed transfers</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">Share ≠ confirmed transfers</span>
       </div>
       ${svgHorizBar(mgArr, { padL: 165 })}
       <div class="mt-2 p-2.5 rounded-lg bg-[var(--content)] text-xs text-[var(--muted-foreground)]">
@@ -1168,10 +1180,10 @@ function viewDashboard() {
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Apparent Transition Rates (%) — Cohort Proxy</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Bottleneck: Class X → XI</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">Bottleneck: Class X → XI</span>
       </div>
       ${svgLineChart(trLabels, trSeries, { fmtFn: v => v.toFixed(1)+'%' })}
-      <div class="text-xs text-[var(--muted-foreground)] mt-2">
+      <div class="text-[13px] text-[var(--muted-foreground)] mt-2">
         <strong>Key Finding:</strong> Class V→VI (99.07%) and VIII→IX (98.27%) transitions remain high; the sharp dip in Class VI headcount (−15.21% YoY) tracks the smaller COVID-era 2021–22 Class I cohort (33,468). Real attrition pressure is at <strong>Class X → XI (78.06%)</strong>.
       </div>
     </div>
@@ -1179,7 +1191,7 @@ function viewDashboard() {
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Class-Wise Enrolment Heatmap (2020–21 to 2026–27)</h2>
-        <span class="text-xs text-[var(--muted-foreground)]">Track COVID cohort diagonally</span>
+        <span class="text-[13px] text-[var(--muted-foreground)]">Track COVID cohort diagonally</span>
       </div>
       <div class="tbl-wrap">
         <table class="dt">
@@ -1308,7 +1320,7 @@ function viewTrends() {
         </tbody>
       </table>
     </div>
-    <p class="text-xs text-[var(--muted-foreground)] mt-2">
+    <p class="text-[13px] text-[var(--muted-foreground)] mt-2">
       <strong>Which Stage Needs Immediate Intervention?</strong> <strong>Primary (I–V)</strong> declined −10.1% from 1,97,049 (2022–23) to 1,77,143 (2026–27) (−19,906 students; note slight +1.0% recovery in 2026–27). <strong>Upper Primary (VI–VIII)</strong> dropped −5.1% YoY (−6,145) primarily due to the smaller COVID-era Class I cohort entering Class VI. <strong>Higher Secondary (XI–XII)</strong> dipped −2.0% YoY while holding a 22% X→XI transition gap.
     </p>
   </div>
@@ -1317,7 +1329,7 @@ function viewTrends() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">Andhra Pradesh 13-District Historical Context (2011–12 to 2024–25)</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">
+        <p class="text-[13px] text-[var(--muted-foreground)]">
           Source: Attached Word Document (Erstwhile 13-district boundaries — <strong>NOT</strong> directly comparable to reorganized 26-district / 32-mandal totals without boundary mapping!)
         </p>
       </div>
@@ -1355,7 +1367,7 @@ function viewTrends() {
           { name:'Sec (9–10)', color:'#f59e0b', data:DATA.ap13.stage.atpSEC },
           { name:'HS (11–12)', color:'#8b5cf6', data:DATA.ap13.stage.atpHS }
         ])}
-        <div class="text-xs text-[var(--muted-foreground)] bg-[var(--content)] p-2.5 rounded-lg">
+        <div class="text-[13px] text-[var(--muted-foreground)] bg-[var(--content)] p-2.5 rounded-lg">
           <strong>Benchmark Insight:</strong> In 2024–25, erstwhile Anantapur ranked <strong>#6 of 13 districts</strong> (6,76,144 students; <strong>8.59%</strong> of AP state enrolment; above AP 13-district average of <strong>${fmt(apAvg24)}</strong>). Note: 2016–17 HS shows <code>0</code> in the source Word document (missing data, not zero students).
         </div>
       </div>
@@ -1443,7 +1455,7 @@ function viewMandals() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">5-Year Overall Mandal Report (2022–23 → 2026–27) — Growth / Stable / Declined</h2>
-        <div class="text-xs text-[var(--muted-foreground)]">Classification thresholds: <strong>Growth</strong> &gt; +2% • <strong>Stable</strong> −2% to +2% • <strong>Declined</strong> &lt; −2% (High Decline ≤ −10%). Dynamically follows global filters.</div>
+        <div class="text-[13px] text-[var(--muted-foreground)]">Classification thresholds: <strong>Growth</strong> &gt; +2% • <strong>Stable</strong> −2% to +2% • <strong>Declined</strong> &lt; −2% (High Decline ≤ −10%). Dynamically follows global filters.</div>
       </div>
       <span class="badge b-info">${m5All.length} ${state.combineAtp?'Comparable Units (ATP R+U)':'Mandals'}</span>
     </div>
@@ -1514,7 +1526,7 @@ function viewMandals() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">Mandal-Wise Year-by-Year Enrolment (${state.combineAtp?'31 Comparable Units: ATP R+U Combined':'All 32 Mandals Separate'})</h2>
-        <div class="text-xs text-[var(--muted-foreground)]">Showing <strong>${yrMode==='9Y'?'All 9 Years (2018–19 to 2026–27)':'5 Years (2022–23 to 2026–27)'}</strong> • District Avg YoY (${yr}): <strong>${fmtPct(distAvgPct)}</strong> • Click column headers to sort</div>
+        <div class="text-[13px] text-[var(--muted-foreground)]">Showing <strong>${yrMode==='9Y'?'All 9 Years (2018–19 to 2026–27)':'5 Years (2022–23 to 2026–27)'}</strong> • District Avg YoY (${yr}): <strong>${fmtPct(distAvgPct)}</strong> • Click column headers to sort</div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <select class="sel" onchange="state.mandalYrMode=this.value;renderView()">
@@ -1576,7 +1588,7 @@ function viewMandals() {
 
   <div class="panel space-y-2">
     <h2 class="text-sm font-bold">School Complex / Cluster Summary (AY 2026–27 Only — Top 25 by Enrolment)</h2>
-    <p class="text-xs text-[var(--muted-foreground)]">Cluster / School Complex fields are present only in the <code>2026-27</code> export (${DATA.clusters.length} clusters total). Historical sheets do not contain cluster codes.</p>
+    <p class="text-[13px] text-[var(--muted-foreground)]">Cluster / School Complex fields are present only in the <code>2026-27</code> export (${DATA.clusters.length} clusters total). Historical sheets do not contain cluster codes.</p>
     <div class="tbl-wrap" style="max-height:320px;overflow-y:auto">
       <table class="dt">
         <thead><tr><th>Cluster / School Complex</th><th>Mandal</th><th class="num">Schools</th><th class="num">Boys</th><th class="num">Girls</th><th class="num">Total (C1–12)</th><th class="num">PP</th><th class="num">GPI</th></tr></thead>
@@ -1662,7 +1674,7 @@ function viewSchools() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">School-Level Explorer &amp; Risk Registry (${fmt(list.length)} schools matched)</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">Click any school row to open its full 9-year enrolment &amp; class-profile modal. Note: <strong>0 zero-enrolment schools</strong> in 2026–27.</p>
+        <p class="text-[13px] text-[var(--muted-foreground)]">Click any school row to open its full 9-year enrolment &amp; class-profile modal. Note: <strong>0 zero-enrolment schools</strong> in 2026–27.</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button class="btn" style="color:#dc2626;border-color:#dc2626" onclick="state.schoolRisk='DECL5';state.schoolSort='d5';state.schoolAsc=true;state.schoolPage=0;renderView()">▼ Largest 5-Yr Declines</button>
@@ -1858,7 +1870,7 @@ function viewBreakdown() {
             <tbody>${gStage.map(r=>`<tr><td class="font-medium">${r.label}</td><td class="num">${fmt(r.b)}</td><td class="num">${fmt(r.g)}</td><td class="num">${fmt(r.b-r.g)}</td><td class="num">${r.gShare!==null?r.gShare.toFixed(2)+'%':'—'}</td><td class="num font-bold">${fmtGPI(r.gpi)}</td></tr>`).join('')}</tbody>
           </table>
         </div>
-        <p class="text-[11px] text-[var(--muted-foreground)] mt-2">Enrolment-count parity ratio (Girls ÷ Boys), as gender-specific population denominators are unavailable in source exports.</p>
+        <p class="text-[12.5px] text-[var(--muted-foreground)] mt-2">Enrolment-count parity ratio (Girls ÷ Boys), as gender-specific population denominators are unavailable in source exports.</p>
       </div>
 
       <div class="panel">
@@ -1920,7 +1932,7 @@ function viewBreakdown() {
         </tbody>
       </table>
     </div>` : ''}
-    <p class="text-[11px] text-[var(--muted-foreground)] mt-2">
+    <p class="text-[12.5px] text-[var(--muted-foreground)] mt-2">
       Notice <strong>Code 92 (PM SHRI Kendriya Vidyalaya)</strong> had 1,162 students in 2025–26 (blank block code) and is absent from the 2026–27 export. <strong>Code 67 (Private Unaided – Opening Permission)</strong> is newly introduced in 2026–27 (915 students).
     </p>
   </div>`;
@@ -1963,7 +1975,7 @@ function viewForecast() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">Indicative Enrolment Projections (2027–28 to 2030–31)</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">Based on 5-year post-reorganization linear trend (2022–23 to 2026–27) • Slope: <strong>${slope.toFixed(0)} students/yr</strong></p>
+        <p class="text-[13px] text-[var(--muted-foreground)]">Based on 5-year post-reorganization linear trend (2022–23 to 2026–27) • Slope: <strong>${slope.toFixed(0)} students/yr</strong></p>
       </div>
       <select class="sel" onchange="state.fcStage=this.value;renderView()">
         <option value="C1_12" ${stKey==='C1_12'?'selected':''}>Classes I–XII Total</option>
@@ -1986,7 +1998,7 @@ function viewForecast() {
         </tbody>
       </table>
     </div>
-    <div class="text-xs text-[var(--muted-foreground)] bg-[var(--content)] p-3 rounded-lg space-y-1">
+    <div class="text-[13px] text-[var(--muted-foreground)] bg-[var(--content)] p-3 rounded-lg space-y-1">
       <div><strong>Assumptions &amp; Limitations:</strong></div>
       <ul class="list-disc pl-5 space-y-0.5">
         <li>Baseline assumes post-reorganization 5-year linear trend continues without major policy shocks, district boundary changes, or birth-rate discontinuities.</li>
@@ -2020,7 +2032,7 @@ function viewReasons() {
   <div class="panel space-y-3">
     <div>
       <h2 class="text-sm font-bold">Assessment of Enrolment Change Factors (Practice Handout Section II)</h2>
-      <p class="text-xs text-[var(--muted-foreground)]">Every factor is strictly classified by evidence level — no unverified assumption is presented as a confirmed finding.</p>
+      <p class="text-[13px] text-[var(--muted-foreground)]">Every factor is strictly classified by evidence level — no unverified assumption is presented as a confirmed finding.</p>
     </div>
     <div class="tbl-wrap">
       <table class="dt">
@@ -2063,7 +2075,7 @@ function viewSchemes() {
   return `
   <div class="panel space-y-3">
     <h2 class="text-sm font-bold">Government Scheme &amp; Intervention Impact Matrix (AWP&amp;B Section IV)</h2>
-    <p class="text-xs text-[var(--muted-foreground)]">Data-honesty principle: no scheme is credited with causal enrolment improvement without supporting beneficiary-level evidence.</p>
+    <p class="text-[13px] text-[var(--muted-foreground)]">Data-honesty principle: no scheme is credited with causal enrolment improvement without supporting beneficiary-level evidence.</p>
     <div class="tbl-wrap">
       <table class="dt">
         <thead><tr><th>Scheme / Intervention</th><th>Evidence Status</th><th>Observed Data / Coverage</th><th>Gaps Identified</th><th>Additional Data / Action Required</th></tr></thead>
@@ -2109,7 +2121,7 @@ function viewQuestionnaire() {
   return `
   <div class="panel space-y-3">
     <h2 class="text-sm font-bold">Practice Handout Questionnaire Responses (Date: 24-12-2026) — Ananthapuramu District</h2>
-    <p class="text-xs text-[var(--muted-foreground)]">Exact sequence of Sections I–VIII (Q1–Q31). Every quantitative claim matches verified 32-mandal UDISE+ data; unavailable administrative items name the concerned department.</p>
+    <p class="text-[13px] text-[var(--muted-foreground)]">Exact sequence of Sections I–VIII (Q1–Q31). Every quantitative claim matches verified 32-mandal UDISE+ data; unavailable administrative items name the concerned department.</p>
     <div class="space-y-2.5">
       ${qs.map(q=>`<div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs">
         <div class="flex flex-wrap items-center gap-2 mb-1">
@@ -2145,7 +2157,7 @@ function viewActionPlan() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-bold">District Action Plan &amp; AWP&amp;B 2027–28 Proposals</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">Every proposal is linked to an identified data gap. Unverified costs are marked <strong>Indicative – Pending State Confirmation</strong> (no invented approved allocations).</p>
+        <p class="text-[13px] text-[var(--muted-foreground)]">Every proposal is linked to an identified data gap. Unverified costs are marked <strong>Indicative – Pending State Confirmation</strong> (no invented approved allocations).</p>
       </div>
       <select class="sel" onchange="state.actionPrio=this.value;renderView()">
         <option value="ALL" ${state.actionPrio==='ALL'?'selected':''}>All Priorities</option>
@@ -2201,7 +2213,7 @@ function viewValidation() {
         <thead><tr><th>Year</th><th class="num">Word Doc (C1–12)</th><th class="num">CSV Caste-Only</th><th class="num">Difference</th></tr></thead>
         <tbody>${wdCheck.map(r=>`<tr><td class="font-medium">${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num"><span class="badge b-hg">${r[3]}</span></td></tr>`).join('')}</tbody>
       </table></div>
-      <p class="text-xs text-[var(--muted-foreground)] mt-2">
+      <p class="text-[13px] text-[var(--muted-foreground)] mt-2">
         <strong>Word Doc Upstream Anomalies Caught:</strong> (1) <code>2016-17</code> Higher Secondary = 0 (missing data). (2) <code>2017-18</code> AP Boys table = 20,45,100 vs Total 76,91,042 (truncated ~19.7L boys). (3) <code>2023-24</code> AP Boys+Girls = 80,08,791 vs Total 81,45,628 (−1,36,837 in Secondary Boys).
       </p>
     </div>
@@ -2223,7 +2235,7 @@ function viewValidation() {
         </tr>`).join('')}</tbody>
       </table>
     </div>
-    <p class="text-[11px] text-[var(--muted-foreground)] mt-2">*Minority Ref rows (<code>MUSLIM, CHRISTIAN, JAIN, SIKH, BUDDHIST, PARSI, OTHER</code>) are non-additive parallel tags in 2018–19 to 2025–26 and excluded from totals. Plus lookup sheets <code>Management</code> (39 codes; unmapped codes 57/58/92 documented) and <code>School Category</code> (11 codes).</p>
+    <p class="text-[12.5px] text-[var(--muted-foreground)] mt-2">*Minority Ref rows (<code>MUSLIM, CHRISTIAN, JAIN, SIKH, BUDDHIST, PARSI, OTHER</code>) are non-additive parallel tags in 2018–19 to 2025–26 and excluded from totals. Plus lookup sheets <code>Management</code> (39 codes; unmapped codes 57/58/92 documented) and <code>School Category</code> (11 codes).</p>
   </div>`;
 }
 
@@ -2290,7 +2302,7 @@ function viewSummary() {
       <div>
         <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--primary)">One-Page Executive Summary — For District Collector / DEO / APC / SPD Review</div>
         <h2 class="text-xl font-bold mt-1">Ananthapuramu District Student Enrolment Analysis &amp; AWP&amp;B 2027–28</h2>
-        <div class="text-xs text-[var(--muted-foreground)]">Dynamic Scope: <strong>${esc(activeFilterSummary())}</strong> • Date: 25-12-2026</div>
+        <div class="text-[13px] text-[var(--muted-foreground)]">Dynamic Scope: <strong>${esc(activeFilterSummary())}</strong> • Date: 25-12-2026</div>
       </div>
       <span class="badge b-hg">0-Diff Reconciled</span>
     </div>
