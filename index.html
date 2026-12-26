@@ -786,7 +786,7 @@ function svgLineChart(labels, seriesList, opts={}) {
 function svgDivergingBar(items, opts={}) {
   const W = 680, rowH = 22;
   const H = Math.max(180, items.length * rowH + 34);
-  const pad = { l: 160, r: 58, t: 14, b: 22 };
+  const pad = { l: 180, r: 68, t: 14, b: 22 };
   const iw = W - pad.l - pad.r;
   const maxAbs = Math.max(1, ...items.map(d => Math.abs(d.val || 0)));
   const zeroX = pad.l + iw / 2;
@@ -794,7 +794,7 @@ function svgDivergingBar(items, opts={}) {
   items.forEach((it, idx) => {
     const y = pad.t + idx * rowH;
     const v = it.val || 0;
-    const bw = (Math.abs(v) / maxAbs) * (iw / 2 - 8);
+    const bw = (Math.abs(v) / maxAbs) * (iw / 2 - 52);
     const x = v >= 0 ? zeroX : zeroX - bw;
     const col = v >= 2 ? '#16a34a' : v >= 0 ? '#65a30d' : v > -2 ? '#eab308' : v > -10 ? '#ea580c' : '#dc2626';
     const tip = esc(`<strong>${it.label}</strong><br>Change: <b>${fmtPct(v)}</b>${it.extra?'<br>'+it.extra:''}`);
@@ -1226,6 +1226,7 @@ function viewGMS() {
   <!-- ========== SECTION B: MANAGEMENT-WISE BAR GRAPHS ========== -->
   <div class="space-y-3 pt-2">
     <h2 class="text-base font-extrabold flex items-center gap-2">B. Management-Wise Bar Graphs (5-Year Trend &amp; Stage Mix) <span class="badge b-mg">Code 61 → Private</span></h2>
+    ${buildMgmtYearTrendChart('Year-Wise Enrolment Trend Line — Management-Wise vs Enrolment')}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="panel">
         <div class="flex items-center justify-between mb-2">
@@ -1578,6 +1579,61 @@ function viewMgmt5() {
   ${buildClsMgmtBlock()}`;
 }
 
+
+function buildMgmtYearTrendChart(panelTitle='Year-Wise Enrolment Trend Analysis — Management-Wise vs Enrolment') {
+  const mode = state.mgTrendMode || '9Y';
+  const yIdxs = mode === '5Y' ? [4,5,6,7,8] : [0,1,2,3,4,5,6,7,8];
+  const shortY = yIdxs.map(i => DATA.years[i].slice(2));
+  const cats = state.showAllMgmt ? DATA.mgmtBuckets : ['Govt','Private','Government Aided','Central Govt.'];
+  const cols = state.showAllMgmt
+    ? ['#16a34a','#0ea5e9','#ec4899','#8b5cf6','#64748b','#f59e0b','#2563eb']
+    : ['#16a34a','#2563eb','#f59e0b','#8b5cf6'];
+  const mat = cats.map(() => Array(yIdxs.length).fill(0));
+  if (state.socCat !== 'ALL') {
+    for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+      const yk = yIdxs.indexOf(yI);
+      if (yk === -1 || DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi) || !stageAllowedByGlobal(sti)) continue;
+      const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+      if (k >= 0) mat[k][yk] += valBG(b, g);
+    }
+  } else {
+    for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+      const yk = yIdxs.indexOf(yI);
+      if (yk === -1 || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
+      const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+      if (k >= 0) mat[k][yk] += valBG(b, g);
+    }
+  }
+  const series = cats.map((name, i) => ({
+    name, color: cols[i % cols.length], data: mat[i], width: name==='Govt'||name==='Private'||name==='Private Unaided'||name==='Local Body (MPP/ZPP/Mpl)' ? 2.8 : 2.0
+  })).filter(s => s.data.some(v => v > 0));
+  const tblRows = series.map(s => {
+    const first = s.data[0], last = s.data[s.data.length-1], diff = last - first;
+    const pct = first > 0 ? fmtPct((diff/first)*100,1) : (last>0?'New':'—');
+    return `<tr class="cursor-pointer" onclick="toggleCrossMgmt('${s.name}')"><td class="font-semibold flex items-center gap-1.5"><span style="width:10px;height:10px;background:${s.color};display:inline-block;border-radius:2px"></span>${esc(s.name)}</td>${s.data.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num font-semibold" style="${diff>0?'color:#16a34a':(diff<0?'color:#dc2626':'')}">${(diff>=0?'+':'')+fmt(diff)}</td><td class="num">${pct}</td></tr>`;
+  }).join('');
+  const totRow = yIdxs.map((_,k) => series.reduce((s,sr)=>s+sr.data[k], 0));
+  const tDiff = totRow[totRow.length-1] - totRow[0];
+  const tPct = totRow[0] > 0 ? fmtPct((tDiff/totRow[0])*100,1) : '—';
+  return `<div class="panel lg:col-span-2 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="font-bold">${panelTitle} (${mode==='9Y'?'2018–19 to 2026–27':'2022–23 to 2026–27'})</h2>
+        <div class="text-[12.5px] text-[var(--muted-foreground)]">${state.showAllMgmt?'Showing all 7 Management Buckets':'Showing Management Belongs (check "Show All Managements" for all 7 buckets)'} • Click legend rows to cross-filter</div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button class="btn py-1 px-2.5 text-xs ${mode==='5Y'?'btn-pri':''}" onclick="state.mgTrendMode='5Y';renderView()">5 Years (22–27)</button>
+        <button class="btn py-1 px-2.5 text-xs ${mode==='9Y'?'btn-pri':''}" onclick="state.mgTrendMode='9Y';renderView()">All 9 Years (18–27)</button>
+      </div>
+    </div>
+    ${svgLineChart(shortY, series, { w: 1080, h: 290 })}
+    <div class="tbl-wrap"><table class="dt">
+      <thead><tr><th>${state.showAllMgmt?'Management Bucket':'Management Belongs'}</th>${yIdxs.map(i=>`<th class="num">${DATA.years[i].slice(2)}</th>`).join('')}<th class="num">${mode==='9Y'?'9-Yr':'5-Yr'} Diff</th><th class="num">${mode==='9Y'?'9-Yr':'5-Yr'} %</th></tr></thead>
+      <tbody>${tblRows}<tr class="font-bold bg-[var(--content)]"><td>TOTAL</td>${totRow.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num">${(tDiff>=0?'+':'')+fmt(tDiff)}</td><td class="num">${tPct}</td></tr></tbody>
+    </table></div>
+  </div>`;
+}
+
 function viewDashboard() {
   const yi = state.year, yr = DATA.years[yi];
   const ys = getYearSeries();
@@ -1725,6 +1781,8 @@ function viewDashboard() {
       </div>
       ${svgLineChart(DATA.years.map(y=>y.slice(2)), stLines)}
     </div>
+
+${buildMgmtYearTrendChart()}
 
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
