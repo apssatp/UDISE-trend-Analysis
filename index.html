@@ -1267,6 +1267,33 @@ function viewGMS() {
     </div>
   </div>
 
+
+    <div class="panel">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 class="font-bold">Management Belongs × Year-Wise Table — Total, Boys, Girls &amp; GPI (2022–23 to 2026–27)</h2>
+        <span class="text-[12.5px] text-[var(--muted-foreground)]">Respects all global filters</span>
+      </div>
+      ${(() => {
+        const rows = [];
+        mbOrder.forEach(mb => {
+          const vals = mbYr[mb];
+          if (!vals.some(v=>v>0)) return;
+          const b = mbBG[mb].b, g = mbBG[mb].g;
+          rows.push(`<tr class="cursor-pointer" onclick="toggleCrossMgmt('${mb}')">
+            <td>${mbBadge(mb)}</td>
+            ${vals.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}
+            <td class="num font-semibold" style="${vals[4]-vals[0]>0?'color:#16a34a':(vals[4]-vals[0]<0?'color:#dc2626':'')}">${(vals[4]-vals[0]>=0?'+':'')+fmt(vals[4]-vals[0])}</td>
+            <td class="num">${fmtPct(vals[0]>0?((vals[4]-vals[0])/vals[0])*100:null,1)}</td>
+            <td class="num">${fmt(b)}</td><td class="num">${fmt(g)}</td>
+            <td class="num font-semibold">${b>0?(g/b).toFixed(4):'—'}</td>
+          </tr>`);
+        });
+        const tY = [0,1,2,3,4].map(k=>mbOrder.reduce((s,m)=>s+mbYr[m][k],0));
+        return `<div class="tbl-wrap"><table class="dt"><thead><tr><th>Management Belongs</th>${yLbls.map(y=>`<th class="num">${y.slice(2)}</th>`).join('')}<th class="num">5-Yr Diff</th><th class="num">5-Yr %</th><th class="num">Boys (${yr.slice(2)})</th><th class="num">Girls (${yr.slice(2)})</th><th class="num">GPI (${yr.slice(2)})</th></tr></thead><tbody>${rows.join('')}<tr class="font-bold bg-[var(--content)]"><td>TOTAL</td>${tY.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num">${(tY[4]-tY[0]>=0?'+':'')+fmt(tY[4]-tY[0])}</td><td class="num">${fmtPct(tY[0]>0?((tY[4]-tY[0])/tY[0])*100:null,1)}</td><td class="num">${fmt(totB)}</td><td class="num">${fmt(totG)}</td><td class="num">${fmtGPI(gpiAll)}</td></tr></tbody></table></div>`;
+      })()}
+    </div>
+  </div>
+
   <!-- ========== SECTION C: SOCIAL CATEGORY-WISE REPORT ========== -->
   <div class="space-y-3 pt-2">
     <h2 class="text-base font-extrabold flex items-center gap-2">C. Social Category-Wise Report &amp; Bar Graphs <span class="badge b-purp">Click Bar to Cross-Filter</span></h2>
@@ -1723,7 +1750,89 @@ function viewDashboard() {
         <h2 class="font-bold">Gender-Wise Bar Graph (${yr}) — Click to Filter</h2>
         <span class="text-[12.5px] text-[var(--muted-foreground)]">GPI: <strong>${fmtGPI(gpi)}</strong></span>
       </div>
-      ${svgGroupedBar(['Boys','Girls'], [{ name:'Students', color:'#2563eb', data:[cur.b, cur.g], onClick:(ci)=>ci===0?"toggleCrossGender('B')":"toggleCrossGender('G')" }], { h: 220, activeKey: state.gender==='B'?'Boys':(state.gender==='G'?'Girls':null) })}
+      ${svgHorizBar([
+        { label:'Boys', val:cur.b, lbl:`${fmt(cur.b)} (${cur.b+cur.g?((cur.b/(cur.b+cur.g))*100).toFixed(1):'0.0'}%)`, color:'#2563eb', onClick:"toggleCrossGender('B')", dim:state.gender==='G', active:state.gender==='B' },
+        { label:'Girls', val:cur.g, lbl:`${fmt(cur.g)} (${cur.b+cur.g?((cur.g/(cur.b+cur.g))*100).toFixed(1):'0.0'}%)`, color:'#ec4899', onClick:"toggleCrossGender('G')", dim:state.gender==='B', active:state.gender==='G' }
+      ], { padL: 70, rowH: 44 })}
+    </div>
+
+    <div class="panel">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-bold">Year-Wise Gender Bar Graph (2022–23 to 2026–27)</h2>
+        <span class="text-[12.5px] text-[var(--muted-foreground)]">Boys vs Girls • Click to filter</span>
+      </div>
+      ${svgGroupedBar(DATA.years.slice(4).map(y=>y.slice(2)), [
+        { name:'Boys', key:'B', color:'#2563eb', data:ys.slice(4).map(x=>x.b), onClick:()=>"toggleCrossGender('B')" },
+        { name:'Girls', key:'G', color:'#ec4899', data:ys.slice(4).map(x=>x.g), onClick:()=>"toggleCrossGender('G')" }
+      ], { h: 240, activeKey: state.gender!=='ALL'?state.gender:null })}
+    </div>
+
+    <div class="panel">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-bold">${state.showAllMgmt?'Management':'Management Belongs'} × Gender (${yr})</h2>
+        <span class="text-[12.5px] text-[var(--muted-foreground)]">Boys vs Girls • Click to filter</span>
+      </div>
+      ${(() => {
+        const cats = state.showAllMgmt
+          ? DATA.mgmtBuckets
+          : ['Govt','Private','Government Aided','Central Govt.'];
+        const bArr = Array(cats.length).fill(0), gArr = Array(cats.length).fill(0);
+        if (state.socCat !== 'ALL') {
+          for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+            if (yI !== yi || DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi) || !stageAllowedByGlobal(sti)) continue;
+            const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+            if (k >= 0) { bArr[k] += b; gArr[k] += g; }
+          }
+        } else {
+          for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+            if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
+            const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+            if (k >= 0) { bArr[k] += b; gArr[k] += g; }
+          }
+        }
+        const vis = cats.map((c,i)=>({c:state.showAllMgmt?c.split(' ')[0]:c, full:c, b:bArr[i], g:gArr[i]})).filter(x=>x.b+x.g>0);
+        return svgGroupedBar(vis.map(x=>x.c), [
+          { name:'Boys', color:'#2563eb', data:vis.map(x=>x.b) },
+          { name:'Girls', color:'#ec4899', data:vis.map(x=>x.g) }
+        ], { h: 240, onCatClick: (ci) => `toggleCrossMgmt('${vis[ci].full}')` });
+      })()}
+    </div>
+
+    <div class="panel">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-bold">Management &amp; Year-Wise Enrolment (2022–23 to 2026–27)</h2>
+        <button class="btn py-0.5 px-2 text-xs" onclick="setTab('mgmt5')">Full 5-Yr Mgmt →</button>
+      </div>
+      ${(() => {
+        const yIdxs = [4,5,6,7,8];
+        const cats = state.showAllMgmt
+          ? DATA.mgmtBuckets
+          : ['Govt','Private','Government Aided','Central Govt.'];
+        const cols = ['#16a34a','#2563eb','#f59e0b','#8b5cf6','#06b6d4','#ec4899','#64748b'];
+        const mat = cats.map(()=>Array(5).fill(0));
+        if (state.socCat !== 'ALL') {
+          for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+            const yk = yIdxs.indexOf(yI);
+            if (yk === -1 || DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi) || !stageAllowedByGlobal(sti)) continue;
+            const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+            if (k >= 0) mat[k][yk] += valBG(b, g);
+          }
+        } else {
+          for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+            const yk = yIdxs.indexOf(yI);
+            if (yk === -1 || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
+            const k = state.showAllMgmt ? mgi : cats.indexOf(mbOfBucket(DATA.mgmtBuckets[mgi]));
+            if (k >= 0) mat[k][yk] += valBG(b, g);
+          }
+        }
+        const activeRows = cats.map((c,i)=>({c, vals:mat[i], col:cols[i%cols.length]})).filter(r=>r.vals.some(v=>v>0));
+        const chart = svgGroupedBar(yIdxs.map(i=>DATA.years[i].slice(2)), activeRows.slice(0,4).map(r=>({
+          name: r.c, key: r.c, color: r.col, data: r.vals, onClick: ()=>`toggleCrossMgmt('${r.c}')`
+        })), { h: 240, activeKey: state.mgmtBelongs!=='ALL'?state.mgmtBelongs:null });
+        const totYr = [0,1,2,3,4].map(k=>activeRows.reduce((s,r)=>s+r.vals[k],0));
+        const tbl = `<div class="tbl-wrap mt-3"><table class="dt"><thead><tr><th>${state.showAllMgmt?'Management':'Management Belongs'}</th>${yIdxs.map(i=>`<th class="num">${DATA.years[i].slice(2)}</th>`).join('')}<th class="num">5-Yr Δ</th></tr></thead><tbody>${activeRows.map(r=>`<tr class="cursor-pointer" onclick="toggleCrossMgmt('${r.c}')"><td class="font-semibold">${r.c}</td>${r.vals.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num font-semibold" style="${r.vals[4]-r.vals[0]>0?'color:#16a34a':(r.vals[4]-r.vals[0]<0?'color:#dc2626':'')}">${(r.vals[4]-r.vals[0]>=0?'+':'')+fmt(r.vals[4]-r.vals[0])}</td></tr>`).join('')}<tr class="font-bold bg-[var(--content)]"><td>TOTAL</td>${totYr.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num">${(totYr[4]-totYr[0]>=0?'+':'')+fmt(totYr[4]-totYr[0])}</td></tr></tbody></table></div>`;
+        return chart + tbl;
+      })()}
     </div>
 
     <div class="panel">
