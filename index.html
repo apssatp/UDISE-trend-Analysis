@@ -147,6 +147,16 @@
               <option value="G">Girls</option>
             </select>
           </label>
+          <label class="flex items-center gap-1"><span class="text-[var(--muted-foreground)]">Social:</span>
+            <select id="fSocCat" class="sel" onchange="onFilter()">
+              <option value="ALL">All Castes</option>
+              <option value="OBC">OBC</option>
+              <option value="SC">SC</option>
+              <option value="GENERAL">GENERAL</option>
+              <option value="ST">ST</option>
+              <option value="NA">NA</option>
+            </select>
+          </label>
           <label class="flex items-center gap-1.5 ml-1 cursor-pointer select-none" title="Combines 282225 ANANTAPUR + 282264 ANANTAPUR(URBAN) for apples-to-apples historical YoY comparisons">
             <input id="fCombineAtp" type="checkbox" checked onchange="onFilter()" class="accent-[var(--primary)]" />
             <span>Combine ATP R+U for YoY</span>
@@ -214,6 +224,7 @@ const SERIES = ['#2563eb','#16a34a','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec
 const TABS = [
   ['dashboard','Executive Dashboard'],
   ['mgmt5','5-Yr Mgmt Analysis'],
+  ['gms','Gender, Mgmt & Social'],
   ['trends','Year & Stage Trends'],
   ['mandals','Mandal Analysis'],
   ['schools','School Explorer'],
@@ -236,6 +247,7 @@ const state = {
   stage: 'C1_12', // C1_12 excludes PP by default for clean comparisons
   classes: [],
   gender: 'ALL',
+  socCat: 'ALL',
   combineAtp: true,
   showAllMgmt: false,
   // table states
@@ -374,6 +386,7 @@ function onFilter() {
   state.mgmt = document.getElementById('fMgmt').value;
   state.stage = document.getElementById('fStage').value;
   state.gender = document.getElementById('fGender').value;
+  state.socCat = document.getElementById('fSocCat').value;
   state.combineAtp = document.getElementById('fCombineAtp').checked;
   state.showAllMgmt = document.getElementById('fShowAllMgmt').checked;
   state.schoolPage = 0;
@@ -388,6 +401,7 @@ function resetFilters() {
   state.stage = 'C1_12';
   state.classes = [];
   state.gender = 'ALL';
+  state.socCat = 'ALL';
   state.combineAtp = true;
   document.getElementById('fYear').value = state.year;
   document.getElementById('fMandal').value = 'ALL';
@@ -396,6 +410,7 @@ function resetFilters() {
   document.getElementById('fStage').value = 'C1_12';
   renderClsPicker();
   document.getElementById('fGender').value = 'ALL';
+  document.getElementById('fSocCat').value = 'ALL';
   document.getElementById('fCombineAtp').checked = true;
   state.showAllMgmt = false;
   document.getElementById('fShowAllMgmt').checked = false;
@@ -430,6 +445,17 @@ function valBG(b, g) {
 // Aggregate core cube across years
 function getYearSeries(opts={}) {
   const arr = DATA.years.map(() => ({ b: 0, g: 0, t: 0, pp: 0 }));
+  if (state.socCat !== 'ALL') {
+    for (const [yi, mi, mgi, si, sti, b, g] of DATA.socCube) {
+      if (DATA.socList[si] !== state.socCat) continue;
+      if (!matchMandal(mi, opts.ignoreMandal)) continue;
+      if (!matchMgmt(mgi, opts.ignoreMgmt)) continue;
+      if (sti === 0) arr[yi].pp += valBG(b, g);
+      if (!opts.ignoreStage && !stageAllowedByGlobal(sti)) continue;
+      arr[yi].b += b; arr[yi].g += g; arr[yi].t += valBG(b, g);
+    }
+    return arr;
+  }
   for (const [yi, mi, mgi, ci, b, g] of DATA.cube) {
     if (!matchMandal(mi, opts.ignoreMandal)) continue;
     if (!matchMgmt(mgi, opts.ignoreMgmt)) continue;
@@ -456,12 +482,23 @@ function getMandalStats(yi, combineMode=state.combineAtp) {
   // Initialize all
   for (let mi = 0; mi < DATA.mandals.length; mi++) ensure(keyOf(mi));
 
-  for (const [yIdx, mi, mgi, ci, b, g] of DATA.cube) {
-    if (!matchMgmt(mgi)) continue;
-    if (!matchStageClass(ci)) continue;
-    const o = ensure(keyOf(mi));
-    o.y[yIdx] += valBG(b, g);
-    if (yIdx === yi) { o.b += b; o.g += g; }
+  if (state.socCat !== 'ALL') {
+    for (const [yIdx, mi, mgi, si, sti, b, g] of DATA.socCube) {
+      if (DATA.socList[si] !== state.socCat) continue;
+      if (!matchMgmt(mgi)) continue;
+      if (!stageAllowedByGlobal(sti)) continue;
+      const o = ensure(keyOf(mi));
+      o.y[yIdx] += valBG(b, g);
+      if (yIdx === yi) { o.b += b; o.g += g; }
+    }
+  } else {
+    for (const [yIdx, mi, mgi, ci, b, g] of DATA.cube) {
+      if (!matchMgmt(mgi)) continue;
+      if (!matchStageClass(ci)) continue;
+      const o = ensure(keyOf(mi));
+      o.y[yIdx] += valBG(b, g);
+      if (yIdx === yi) { o.b += b; o.g += g; }
+    }
   }
   // School counts for selected year (if yi=8 active 2026-27, else fallback index 7+yi-8 if 2022-23..2026-27)
   const sYrOff = yi >= 4 ? (yi - 4 + 7) : -1;
@@ -520,6 +557,137 @@ function getFilteredSchoolsSummary(yi) {
 }
 
 // ============ SVG CHART BUILDERS ============
+
+// ============ CLICK-TO-CROSS-FILTER HELPERS ============
+function toggleCrossMandal(key) {
+  if (state.mandal === String(key)) state.mandal = 'ALL';
+  else state.mandal = String(key);
+  document.getElementById('fMandal').value = state.mandal;
+  state.schoolPage = 0;
+  renderView();
+}
+function toggleCrossMgmt(label) {
+  const isMB = ['Govt','Private','Government Aided','Central Govt.'].includes(label);
+  if (isMB) {
+    state.mgmtBelongs = (state.mgmtBelongs === label) ? 'ALL' : label;
+    document.getElementById('fMgmtBelongs').value = state.mgmtBelongs;
+  } else {
+    const idx = DATA.mgmtBuckets.indexOf(label);
+    if (idx >= 0) {
+      state.mgmt = (state.mgmt === String(idx)) ? 'ALL' : String(idx);
+      document.getElementById('fMgmt').value = state.mgmt;
+    }
+  }
+  state.schoolPage = 0;
+  renderView();
+}
+function toggleCrossGender(g) {
+  state.gender = (state.gender === g) ? 'ALL' : g;
+  document.getElementById('fGender').value = state.gender;
+  renderView();
+}
+function toggleCrossSoc(sc) {
+  state.socCat = (state.socCat === sc) ? 'ALL' : sc;
+  const el = document.getElementById('fSocCat');
+  if (el) el.value = state.socCat;
+  renderView();
+}
+function stageAllowedByGlobal(sti) {
+  if (state.stage === 'ALL') return true;
+  if (state.stage === 'C1_12') return sti >= 1;
+  return DATA.stageOrder[sti] === state.stage;
+}
+
+// ============ GROUPED VERTICAL BAR & 100% STACKED BAR ============
+function svgGroupedBar(labels, seriesList, opts={}) {
+  const W = opts.w || 700, H = opts.h || 290;
+  const pad = { l: 58, r: 20, t: 30, b: 44 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  let maxV = 0;
+  for (const s of seriesList) for (const v of s.data) if (v > maxV) maxV = v;
+  if (maxV <= 0) return '<div class="text-[13px] text-[var(--muted-foreground)] p-4">No data for current filter.</div>';
+  maxV = maxV * 1.16;
+  const yPos = v => pad.t + ih - (v / maxV) * ih;
+  const shortVal = v => {
+    if (opts.fmtFn) return opts.fmtFn(v);
+    if (v >= 100000) return (v/100000).toFixed(2)+'L';
+    if (v >= 10000) return (v/1000).toFixed(1)+'k';
+    return Math.round(v).toLocaleString('en-IN');
+  };
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const gv = (maxV * i) / 4;
+    const gy = yPos(gv);
+    g += `<line x1="${pad.l}" y1="${gy}" x2="${W-pad.r}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3" />`;
+    const lbl = gv >= 100000 ? (gv/100000).toFixed(2)+'L' : gv >= 1000 ? (gv/1000).toFixed(1)+'k' : Math.round(gv);
+    g += `<text x="${pad.l-6}" y="${gy+4}" text-anchor="end" font-size="11.5" fill="var(--muted-foreground)">${lbl}</text>`;
+  }
+  const nCat = labels.length, nSer = seriesList.length;
+  const grpW = iw / Math.max(1, nCat);
+  const innerPad = Math.max(6, grpW * 0.14);
+  const usable = Math.max(8, grpW - innerPad * 2);
+  const barGap = nSer > 1 ? 3 : 0;
+  const barW = Math.max(6, Math.min(46, (usable - barGap * (nSer - 1)) / nSer));
+  const totalBW = barW * nSer + barGap * (nSer - 1);
+
+  labels.forEach((lb, ci) => {
+    const gx = pad.l + ci * grpW + (grpW - totalBW) / 2;
+    const cx = pad.l + ci * grpW + grpW / 2;
+    const showLbl = labels.length <= 12 || ci % 2 === 0;
+    if (showLbl) g += `<text x="${cx}" y="${H-14}" text-anchor="middle" font-size="11.5" font-weight="500" fill="var(--foreground)">${esc(String(lb).slice(0,14))}</text>`;
+    seriesList.forEach((s, si) => {
+      const v = s.data[ci] || 0;
+      const bx = gx + si * (barW + barGap);
+      const by = yPos(v);
+      const bh = Math.max(v > 0 ? 2 : 0, pad.t + ih - by);
+      const tip = esc(`<strong>${s.name}</strong><br>${lb}: <b>${fmt(v)}</b>`);
+      const clickAttr = s.onClick ? `onclick="${s.onClick(ci, lb)}"` : (opts.onCatClick ? `onclick="${opts.onCatClick(ci, lb)}"` : '');
+      const curStyle = clickAttr ? 'cursor:pointer' : 'cursor:default';
+      const activeKey = opts.activeKey;
+      const isDim = activeKey && activeKey !== lb && activeKey !== s.key;
+      const op = isDim ? '0.42' : '1';
+      const strk = (activeKey && (activeKey === lb || activeKey === s.key)) ? 'stroke="var(--foreground)" stroke-width="2"' : '';
+      g += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}" opacity="${op}" ${strk} onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" ${clickAttr} style="${curStyle}" />`;
+      if (v > 0 && (barW >= 18 || nSer <= 2)) {
+        const ly = Math.max(13, by - 5);
+        g += `<text x="${(bx+barW/2).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="${nCat*nSer>16?9.5:11}" font-weight="600" fill="var(--foreground)" style="paint-order:stroke;stroke:var(--card);stroke-width:3px;pointer-events:none">${esc(shortVal(v))}</text>`;
+      }
+    });
+  });
+  const legend = seriesList.map(s => `<span class="inline-flex items-center gap-1.5 text-[13px] font-medium"><span style="width:11px;height:11px;background:${s.color};display:inline-block;border-radius:3px"></span>${esc(s.name)}</span>`).join('');
+  return `<div class="flex flex-wrap gap-4 mb-2">${legend}</div><div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:${Math.min(W,520)}px;max-height:${H+50}px">${g}</svg></div>`;
+}
+
+function svgStacked100Bar(rows, segments) {
+  const W = 700, rowH = 34;
+  const H = Math.max(120, rows.length * rowH + 22);
+  const pad = { l: 135, r: 90, t: 10, b: 10 };
+  const iw = W - pad.l - pad.r;
+  let g = '';
+  rows.forEach((r, idx) => {
+    const y = pad.t + idx * rowH;
+    const tot = segments.reduce((s, seg) => s + (r.vals[seg.key] || 0), 0);
+    g += `<text x="${pad.l-10}" y="${y+18}" text-anchor="end" font-size="12" font-weight="600" fill="var(--foreground)">${esc(r.label)}</text>`;
+    let x = pad.l;
+    segments.forEach(seg => {
+      const v = r.vals[seg.key] || 0;
+      const pct = tot > 0 ? (v / tot) * 100 : 0;
+      const w = (pct / 100) * iw;
+      if (w > 0.5) {
+        const tip = esc(`<strong>${r.label} — ${seg.label}</strong><br>${fmt(v)} students (<b>${pct.toFixed(1)}%</b>)`);
+        g += `<rect x="${x.toFixed(1)}" y="${y+4}" width="${w.toFixed(1)}" height="22" fill="${seg.color}" onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" style="cursor:pointer" />`;
+        if (pct >= 11) {
+          g += `<text x="${(x+w/2).toFixed(1)}" y="${y+19}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" style="pointer-events:none">${pct.toFixed(1)}%</text>`;
+        }
+        x += w;
+      }
+    });
+    g += `<text x="${pad.l+iw+8}" y="${y+19}" font-size="11.5" font-weight="600" fill="var(--muted-foreground)">${fmt(tot)}</text>`;
+  });
+  const legend = segments.map(s => `<span class="inline-flex items-center gap-1.5 text-[13px] font-medium"><span style="width:11px;height:11px;background:${s.color};display:inline-block;border-radius:3px"></span>${esc(s.label)}</span>`).join('');
+  return `<div class="flex flex-wrap gap-4 mb-2">${legend}</div><div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:480px">${g}</svg></div>`;
+}
+
 function svgLineChart(labels, seriesList, opts={}) {
   const W = opts.w || 680, H = opts.h || 268;
   const pad = { l: 62, r: 36, t: 28, b: 38 };
@@ -630,8 +798,11 @@ function svgDivergingBar(items, opts={}) {
     const x = v >= 0 ? zeroX : zeroX - bw;
     const col = v >= 2 ? '#16a34a' : v >= 0 ? '#65a30d' : v > -2 ? '#eab308' : v > -10 ? '#ea580c' : '#dc2626';
     const tip = esc(`<strong>${it.label}</strong><br>Change: <b>${fmtPct(v)}</b>${it.extra?'<br>'+it.extra:''}`);
-    g += `<text x="${pad.l-8}" y="${y+14}" text-anchor="end" font-size="12" fill="var(--foreground)">${esc(it.label.slice(0,22))}</text>`;
-    g += `<rect x="${x}" y="${y+4}" width="${Math.max(1.5,bw)}" height="13" rx="3" fill="${col}" onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" style="cursor:pointer" />`;
+    const clk = it.onClick ? `onclick="${it.onClick}"` : '';
+    const op = it.dim ? '0.38' : '1';
+    const strk = it.active ? 'stroke="var(--foreground)" stroke-width="2"' : '';
+    g += `<text x="${pad.l-8}" y="${y+14}" text-anchor="end" font-size="12" fill="var(--foreground)" ${clk} style="${clk?'cursor:pointer':''}">${esc(it.label.slice(0,22))}</text>`;
+    g += `<rect x="${x}" y="${y+4}" width="${Math.max(1.5,bw)}" height="13" rx="3" fill="${col}" opacity="${op}" ${strk} onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" ${clk} style="cursor:pointer" />`;
     const lx = v >= 0 ? x + bw + 4 : x - 4;
     const anc = v >= 0 ? 'start' : 'end';
     g += `<text x="${lx}" y="${y+14}" text-anchor="${anc}" font-size="12" font-weight="600" fill="var(--foreground)">${fmtPct(v,1)}</text>`;
@@ -651,8 +822,11 @@ function svgHorizBar(items, opts={}) {
     const bw = ((it.val || 0) / maxV) * iw;
     const col = it.color || SERIES[idx % SERIES.length];
     const tip = esc(`<strong>${it.label}</strong><br>${opts.fmtFn?opts.fmtFn(it.val):fmt(it.val)}${it.extra?'<br>'+it.extra:''}`);
-    g += `<text x="${pad.l-8}" y="${y+15}" text-anchor="end" font-size="12" fill="var(--foreground)">${esc(it.label.slice(0,24))}</text>`;
-    g += `<rect x="${pad.l}" y="${y+4}" width="${Math.max(2,bw)}" height="15" rx="4" fill="${col}" onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" style="cursor:pointer" />`;
+    const clk = it.onClick ? `onclick="${it.onClick}"` : '';
+    const op = it.dim ? '0.38' : '1';
+    const strk = it.active ? 'stroke="var(--foreground)" stroke-width="2"' : '';
+    g += `<text x="${pad.l-8}" y="${y+15}" text-anchor="end" font-size="12" font-weight="500" fill="var(--foreground)" ${clk} style="${clk?'cursor:pointer':''}">${esc(it.label.slice(0,26))}</text>`;
+    g += `<rect x="${pad.l}" y="${y+4}" width="${Math.max(2,bw)}" height="${opts.rowH?opts.rowH-9:16}" rx="4" fill="${col}" opacity="${op}" ${strk} onmousemove="showTip(event,'${tip.replace(/'/g,"&#39;")}')" onmouseleave="hideTip()" ${clk} style="cursor:pointer" />`;
     g += `<text x="${pad.l+bw+6}" y="${y+15}" font-size="12" font-weight="600" fill="var(--foreground)">${it.lbl || fmt(it.val)}</text>`;
   });
   return `<div class="chart-scroll"><svg viewBox="0 0 ${W} ${H}" class="w-full" style="min-width:460px">${g}</svg></div>`;
@@ -682,10 +856,11 @@ function activeFilterSummary() {
   else if (state.stage !== 'C1_12') parts.push(state.stage === 'ALL' ? 'All incl. PP' : STAGE_LABEL[state.stage]);
   else parts.push('Classes I–XII');
   if (state.gender !== 'ALL') parts.push(state.gender === 'B' ? 'Boys Only' : 'Girls Only');
+  if (state.socCat !== 'ALL') parts.push('Social: ' + state.socCat);
   return parts.join(' • ');
 }
 function isFilteredSubset() {
-  return state.mandal !== 'ALL' || state.mgmtBelongs !== 'ALL' || state.mgmt !== 'ALL' || state.classes.length > 0 || state.stage !== 'C1_12' || state.gender !== 'ALL';
+  return state.mandal !== 'ALL' || state.mgmtBelongs !== 'ALL' || state.mgmt !== 'ALL' || state.classes.length > 0 || state.stage !== 'C1_12' || state.gender !== 'ALL' || state.socCat !== 'ALL';
 }
 
 function renderView() {
@@ -693,6 +868,7 @@ function renderView() {
   const fn = {
     dashboard: viewDashboard,
     mgmt5: viewMgmt5,
+    gms: viewGMS,
     trends: viewTrends,
     mandals: viewMandals,
     schools: viewSchools,
@@ -852,6 +1028,335 @@ function buildClsMgmtBlock() {
   return compHtml + `<div class="space-y-3"><h2 class="text-sm font-bold pt-2">Year-by-Year Separate Tables: Class-Wise × ${secTitle} (2026–27 to 2022–23)</h2>` + tablesHtml + `</div>`;
 }
 
+
+function viewGMS() {
+  const yi = state.year, yr = DATA.years[yi];
+  const yIdxs = [4,5,6,7,8];
+  const yLbls = yIdxs.map(i => DATA.years[i]);
+  const shortY = yLbls.map(y => y.slice(2));
+  const mbOrder = ['Govt','Private','Government Aided','Central Govt.'];
+  const mbCols = ['#16a34a','#2563eb','#f59e0b','#8b5cf6'];
+  const socOrder = ['OBC','SC','GENERAL','ST','NA'];
+  const socCols = ['#2563eb','#16a34a','#f59e0b','#8b5cf6','#64748b'];
+
+  // Use DATA.socCube for ALL aggregations on this tab so Mandal, Mgmt Belongs, Mgmt, Stage, Social, Gender all cross-filter seamlessly!
+  const matchSoc = si => state.socCat === 'ALL' || DATA.socList[si] === state.socCat;
+  const yrBG = yIdxs.map(()=>({b:0,g:0}));
+  const stBG = DATA.stageOrder.map(()=>({b:0,g:0}));
+  const mbBG = Object.fromEntries(mbOrder.map(k=>[k,{b:0,g:0}]));
+  const socBG = Object.fromEntries(socOrder.map(k=>[k,{b:0,g:0}]));
+  const socYr = Object.fromEntries(socOrder.map(k=>[k,Array(5).fill(0)]));
+  const mbYr = Object.fromEntries(mbOrder.map(k=>[k,Array(5).fill(0)]));
+  const mbSt = Object.fromEntries(mbOrder.map(k=>[k,Array(5).fill(0)]));
+  const socMb = Object.fromEntries(socOrder.map(k=>[k,Object.fromEntries(mbOrder.map(m=>[m,0]))]));
+  const mbSoc = Object.fromEntries(mbOrder.map(k=>[k,Object.fromEntries(socOrder.map(s=>[s,0]))]));
+
+  // Mandal-level Gender & Social tables (respecting Combine ATP R+U)
+  const keyOf = mi => (state.combineAtp && (mi===atpIdx || mi===urbIdx)) ? 'ATP_RU' : String(mi);
+  const mMap = new Map();
+  const ensureM = k => {
+    if (!mMap.has(k)) {
+      if (k==='ATP_RU') mMap.set(k,{key:k,code:'282225+64',name:'ANANTAPUR (R+U Combined)',b:0,g:0,soc:{GENERAL:0,OBC:0,SC:0,ST:0,NA:0}});
+      else { const m=DATA.mandals[Number(k)]; mMap.set(k,{key:k,code:m.code,name:m.name,b:0,g:0,soc:{GENERAL:0,OBC:0,SC:0,ST:0,NA:0}}); }
+    }
+    return mMap.get(k);
+  };
+
+  for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+    if (!matchMandal(mi) || !matchMgmt(mgi)) continue;
+    const sc = DATA.socList[si];
+    const mb = mbOfBucket(DATA.mgmtBuckets[mgi]);
+    const yk = yIdxs.indexOf(yI);
+    const val = valBG(b, g);
+
+    if (yk >= 0 && stageAllowedByGlobal(sti)) {
+      if (matchSoc(si)) {
+        yrBG[yk].b += b; yrBG[yk].g += g;
+        mbYr[mb][yk] += val;
+      }
+      socYr[sc][yk] += val;
+    }
+
+    if (yI !== yi) continue;
+    // Selected year breakdowns
+    if (matchSoc(si)) {
+      stBG[sti].b += b; stBG[sti].g += g;
+      if (stageAllowedByGlobal(sti)) {
+        mbBG[mb].b += b; mbBG[mb].g += g;
+        mbSt[mb][sti] += val;
+        // Include mandal table across ALL mandals matching mgmt/stage/social!
+      }
+    }
+    if (stageAllowedByGlobal(sti)) {
+      socBG[sc].b += b; socBG[sc].g += g;
+      socMb[sc][mb] += val;
+      mbSoc[mb][sc] += val;
+    }
+  }
+  // Mandal comparison table ignores single-mandal filter so user can compare & click any mandal!
+  for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+    if (yI !== yi || !matchMgmt(mgi) || !stageAllowedByGlobal(sti) || !matchSoc(si)) continue;
+    const mo = ensureM(keyOf(mi));
+    mo.b += b; mo.g += g;
+    mo.soc[DATA.socList[si]] += valBG(b, g);
+  }
+  const mRows = [...mMap.values()].map(r => {
+    const t = r.b + r.g;
+    const scSt = r.soc.SC + r.soc.ST;
+    return { ...r, t, gpi: r.b>0?r.g/r.b:null, gShare: t>0?(r.g/t)*100:null, scStPct: t>0?(scSt/t)*100:null };
+  }).sort((a,b) => (a.gpi??9)-(b.gpi??9));
+
+  // Total Boys/Girls/Enrolment for active year
+  const totB = Object.values(mbBG).reduce((s,x)=>s+x.b, 0);
+  const totG = Object.values(mbBG).reduce((s,x)=>s+x.g, 0);
+  const totAll = totB + totG;
+  const gpiAll = totB > 0 ? totG / totB : null;
+
+  // Minority reference (non-additive, 2025-26 latest available)
+  let mMus=0, mChr=0, mOth=0;
+  for (const [yI, mi, m, c, o] of DATA.minorityRef) {
+    if (yI === 7 && matchMandal(mi)) { mMus += m; mChr += c; mOth += o; }
+  }
+
+  // 5-Yr Schools by Management Belongs (exact mgmtStats when Mandal='ALL', else DATA.schools)
+  const schYr = Object.fromEntries(mbOrder.map(k=>[k,Array(5).fill(0)]));
+  if (state.mandal === 'ALL') {
+    for (const m of DATA.mgmtStats) {
+      const k = yIdxs.indexOf(m.yi); if (k === -1) continue;
+      if (state.mgmtBelongs !== 'ALL' && m.group !== state.mgmtBelongs) continue;
+      if (state.mgmt !== 'ALL' && DATA.mgmtBuckets[Number(state.mgmt)] !== m.bucket) continue;
+      if (schYr[m.group]) schYr[m.group][k] += m.schools;
+    }
+  } else {
+    for (const s of DATA.schools) {
+      if (!matchMandal(s[2]) || !matchMgmt(s[5])) continue;
+      const mb = mbOfBucket(DATA.mgmtBuckets[s[5]]);
+      for (let k=0;k<5;k++) if (s[7+k]!==null) schYr[mb][k]++;
+    }
+  }
+
+  // Active social category horizontal bars (clickable cross-filter!)
+  const socBarItems = socOrder.map((sc, idx) => {
+    const t = valBG(socBG[sc].b, socBG[sc].g);
+    const sumSoc = socOrder.reduce((a,k)=>a+valBG(socBG[k].b, socBG[k].g), 0);
+    return {
+      label: sc, val: t,
+      lbl: `${fmt(t)} (${sumSoc?((t/sumSoc)*100).toFixed(1):'0.0'}%)`,
+      color: socCols[idx],
+      extra: `Boys: ${fmt(socBG[sc].b)} • Girls: ${fmt(socBG[sc].g)} • GPI: ${socBG[sc].b?(socBG[sc].g/socBG[sc].b).toFixed(4):'—'} • Click to filter`,
+      onClick: `toggleCrossSoc('${sc}')`,
+      dim: state.socCat !== 'ALL' && state.socCat !== sc,
+      active: state.socCat === sc
+    };
+  }).filter(x => x.val > 0 || state.socCat === x.label);
+
+  // CSV export for this tab
+  state.lastCSV = {
+    name: `Ananthapuramu_Gender_Mgmt_Social_${yr}.csv`,
+    rows: [
+      ['Mandal_Code','Mandal_Name','Boys','Girls','Total','Girls_Share_Pct','GPI','GENERAL','OBC','SC','ST','NA','SC_ST_Pct'],
+      ...mRows.map(r=>[r.code,r.name,r.b,r.g,r.t,r.gShare!==null?r.gShare.toFixed(2):'',r.gpi!==null?r.gpi.toFixed(4):'',r.soc.GENERAL,r.soc.OBC,r.soc.SC,r.soc.ST,r.soc.NA,r.scStPct!==null?r.scStPct.toFixed(2):''])
+    ]
+  };
+
+  const socNote = state.classes.length>0 ? '<span class="badge b-st">Note: Stage-level cube used when Social Category breakdown is shown</span>' : '';
+  return `
+  <div class="panel border-l-4 flex flex-wrap items-center justify-between gap-2" style="border-left-color:var(--primary)">
+    <div>
+      <h2 class="font-bold">Gender-Wise, Management-Wise &amp; Social Category-Wise Reports (${yr})</h2>
+      <div class="text-[13px] text-[var(--muted-foreground)]">Click any <strong>Gender</strong>, <strong>Management</strong>, <strong>Social Category</strong> bar or <strong>Mandal row</strong> to cross-filter ALL reports across the entire dashboard. ${socNote}</div>
+    </div>
+  </div>
+
+  <!-- ========== SECTION A: GENDER-WISE REPORT ========== -->
+  <div class="space-y-3">
+    <h2 class="text-base font-extrabold flex items-center gap-2">A. Gender-Wise Report &amp; Bar Graphs <span class="badge b-info">${yr}</span></h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      ${kpi('Boys Enrolment', fmt(totB), totAll?((totB/totAll)*100).toFixed(2)+'% share':'—', '#2563eb')}
+      ${kpi('Girls Enrolment', fmt(totG), totAll?((totG/totAll)*100).toFixed(2)+'% share':'—', '#ec4899')}
+      ${kpi('Gender Gap (B − G)', fmt(totB - totG), totB>totG?'More boys enrolled':'More girls enrolled', totB>totG?'#ea580c':'#16a34a')}
+      ${kpi('Girls Share %', totAll?((totG/totAll)*100).toFixed(2)+'%':'—', 'Target parity: 50.0%')}
+      ${kpi('GPI (Girls ÷ Boys)', fmtGPI(gpiAll), 'Enrolment-count parity ratio', gpiAll>=0.97&&gpiAll<=1.03?'#16a34a':'#d97706')}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">5-Year Boys vs Girls Enrolment (Bar Graph)</h2>
+          <span class="text-[12.5px] text-[var(--muted-foreground)]">Click bar to filter Gender</span>
+        </div>
+        ${svgGroupedBar(shortY, [
+          { name:'Boys', key:'B', color:'#2563eb', data:yrBG.map(x=>x.b), onClick:()=>`toggleCrossGender('B')` },
+          { name:'Girls', key:'G', color:'#ec4899', data:yrBG.map(x=>x.g), onClick:()=>`toggleCrossGender('G')` }
+        ], { activeKey: state.gender!=='ALL'?state.gender:null })}
+      </div>
+      <div class="panel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">Management Belongs × Gender (${yr})</h2>
+          <span class="text-[12.5px] text-[var(--muted-foreground)]">Govt GPI 1.13 vs Pvt 0.76!</span>
+        </div>
+        ${svgGroupedBar(mbOrder, [
+          { name:'Boys', color:'#2563eb', data:mbOrder.map(k=>mbBG[k].b) },
+          { name:'Girls', color:'#ec4899', data:mbOrder.map(k=>mbBG[k].g) }
+        ], { onCatClick: (ci, lb) => `toggleCrossMgmt('${lb}')`, activeKey: state.mgmtBelongs!=='ALL'?state.mgmtBelongs:null })}
+      </div>
+      <div class="panel lg:col-span-2">
+        <h2 class="font-bold mb-2">Educational Stage-Wise: Boys vs Girls (${yr})</h2>
+        ${svgGroupedBar(['Pre-Primary','Primary (I–V)','UP (VI–VIII)','Secondary (IX–X)','Hr. Sec (XI–XII)'], [
+          { name:'Boys', color:'#2563eb', data:stBG.map(x=>x.b), onClick:()=>`toggleCrossGender('B')` },
+          { name:'Girls', color:'#ec4899', data:stBG.map(x=>x.g), onClick:()=>`toggleCrossGender('G')` }
+        ], { w: 920, h: 270 })}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="panel">
+        <h2 class="font-bold mb-2" style="color:#dc2626">▼ 5 Lowest GPI Mandals (${yr} — Priority for Girls’ Support)</h2>
+        <div class="tbl-wrap"><table class="dt"><thead><tr><th>Mandal</th><th class="num">Boys</th><th class="num">Girls</th><th class="num">Gap</th><th class="num">GPI</th></tr></thead>
+        <tbody>${mRows.filter(r=>r.gpi!==null).slice(0,5).map(r=>`<tr class="cursor-pointer" onclick="toggleCrossMandal('${r.key}')"><td class="font-semibold">${r.name}</td><td class="num">${fmt(r.b)}</td><td class="num">${fmt(r.g)}</td><td class="num">${fmt(r.b-r.g)}</td><td class="num"><span class="badge b-md">${fmtGPI(r.gpi)}</span></td></tr>`).join('')}</tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2" style="color:#16a34a">▲ 5 Highest GPI Mandals (${yr})</h2>
+        <div class="tbl-wrap"><table class="dt"><thead><tr><th>Mandal</th><th class="num">Boys</th><th class="num">Girls</th><th class="num">Gap</th><th class="num">GPI</th></tr></thead>
+        <tbody>${[...mRows].filter(r=>r.gpi!==null).sort((a,b)=>b.gpi-a.gpi).slice(0,5).map(r=>`<tr class="cursor-pointer" onclick="toggleCrossMandal('${r.key}')"><td class="font-semibold">${r.name}</td><td class="num">${fmt(r.b)}</td><td class="num">${fmt(r.g)}</td><td class="num">${fmt(r.b-r.g)}</td><td class="num"><span class="badge b-mg">${fmtGPI(r.gpi)}</span></td></tr>`).join('')}</tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SECTION B: MANAGEMENT-WISE BAR GRAPHS ========== -->
+  <div class="space-y-3 pt-2">
+    <h2 class="text-base font-extrabold flex items-center gap-2">B. Management-Wise Bar Graphs (5-Year Trend &amp; Stage Mix) <span class="badge b-mg">Code 61 → Private</span></h2>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">5-Year Enrolment: Govt vs Private (Grouped Bar)</h2>
+          <span class="text-[12.5px] text-[var(--muted-foreground)]">2022–23 to 2026–27</span>
+        </div>
+        ${svgGroupedBar(shortY, [
+          { name:'Govt', key:'Govt', color:'#16a34a', data:mbYr['Govt'], onClick:()=>`toggleCrossMgmt('Govt')` },
+          { name:'Private', key:'Private', color:'#2563eb', data:mbYr['Private'], onClick:()=>`toggleCrossMgmt('Private')` },
+          { name:'Govt Aided', key:'Government Aided', color:'#f59e0b', data:mbYr['Government Aided'], onClick:()=>`toggleCrossMgmt('Government Aided')` }
+        ], { activeKey: state.mgmtBelongs!=='ALL'?state.mgmtBelongs:null })}
+      </div>
+      <div class="panel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">5-Year No. of Schools: Govt vs Private (Grouped Bar)</h2>
+          <span class="text-[12.5px] text-[var(--muted-foreground)]">Exact district school counts</span>
+        </div>
+        ${svgGroupedBar(shortY, [
+          { name:'Govt', key:'Govt', color:'#16a34a', data:schYr['Govt'], onClick:()=>`toggleCrossMgmt('Govt')` },
+          { name:'Private', key:'Private', color:'#2563eb', data:schYr['Private'], onClick:()=>`toggleCrossMgmt('Private')` },
+          { name:'Govt Aided', key:'Government Aided', color:'#f59e0b', data:schYr['Government Aided'], onClick:()=>`toggleCrossMgmt('Government Aided')` }
+        ], { activeKey: state.mgmtBelongs!=='ALL'?state.mgmtBelongs:null })}
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2">Stage-Wise Enrolment by Management Belongs (${yr})</h2>
+        ${svgGroupedBar(['PP','Primary','UP','Secondary','Hr. Sec'], [
+          { name:'Govt', color:'#16a34a', data:mbSt['Govt'], onClick:()=>`toggleCrossMgmt('Govt')` },
+          { name:'Private', color:'#2563eb', data:mbSt['Private'], onClick:()=>`toggleCrossMgmt('Private')` },
+          { name:'Aided', color:'#f59e0b', data:mbSt['Government Aided'], onClick:()=>`toggleCrossMgmt('Government Aided')` }
+        ])}
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2">Management Belongs → Social Category Mix (100% Stacked)</h2>
+        ${svgStacked100Bar(
+          mbOrder.map(m => ({ label: m, vals: mbSoc[m] })).filter(r => Object.values(r.vals).some(v=>v>0)),
+          socOrder.map((sc, idx) => ({ key: sc, label: sc, color: socCols[idx] }))
+        )}
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SECTION C: SOCIAL CATEGORY-WISE REPORT ========== -->
+  <div class="space-y-3 pt-2">
+    <h2 class="text-base font-extrabold flex items-center gap-2">C. Social Category-Wise Report &amp; Bar Graphs <span class="badge b-purp">Click Bar to Cross-Filter</span></h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      ${socOrder.map((sc,idx) => {
+        const b = socBG[sc].b, g = socBG[sc].g, t = valBG(b,g);
+        const totS = socOrder.reduce((a,k)=>a+valBG(socBG[k].b,socBG[k].g),0);
+        const act = state.socCat === sc;
+        return `<div class="kpi-card cursor-pointer" style="${act?'border:2px solid '+socCols[idx]:''}" onclick="toggleCrossSoc('${sc}')">
+          <div class="text-[13px] font-semibold flex items-center justify-between"><span>${sc}</span>${act?'<span class="badge b-info">Active</span>':''}</div>
+          <div class="text-2xl font-bold mt-0.5 tabular-nums" style="color:${socCols[idx]}">${fmt(t)}</div>
+          <div class="text-[12.5px] text-[var(--muted-foreground)]">${totS?((t/totS)*100).toFixed(1):'0.0'}% share • GPI ${b?(g/b).toFixed(3):'—'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">Social Category Distribution (${yr}) — Click to Filter</h2>
+          <span class="text-[12.5px] text-[var(--muted-foreground)]">Caste-only reconciled</span>
+        </div>
+        ${svgHorizBar(socBarItems, { padL: 110, rowH: 34 })}
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2">Social Category → Govt vs Private Share (100% Stacked)</h2>
+        ${svgStacked100Bar(
+          socOrder.map(sc => ({ label: sc, vals: socMb[sc] })).filter(r => Object.values(r.vals).some(v=>v>0)),
+          mbOrder.map((m, idx) => ({ key: m, label: m, color: mbCols[idx] }))
+        )}
+        <div class="text-[12.5px] text-[var(--muted-foreground)] mt-2">
+          <strong>Equity Insight:</strong> <strong>71.3% of SC</strong> and <strong>55.4% of ST</strong> students attend Govt schools, vs <strong>16.3% of GENERAL</strong> (83.2% Private).
+        </div>
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2">5-Year Social Category Enrolment Trend (Grouped Bar)</h2>
+        ${svgGroupedBar(shortY, socOrder.slice(0,4).map((sc,idx)=>({
+          name: sc, key: sc, color: socCols[idx], data: socYr[sc], onClick: () => `toggleCrossSoc('${sc}')`
+        })), { activeKey: state.socCat!=='ALL'?state.socCat:null })}
+      </div>
+      <div class="panel">
+        <h2 class="font-bold mb-2">Social Category × Boys vs Girls (${yr})</h2>
+        ${svgGroupedBar(socOrder.slice(0,4), [
+          { name:'Boys', color:'#2563eb', data:socOrder.slice(0,4).map(sc=>socBG[sc].b) },
+          { name:'Girls', color:'#ec4899', data:socOrder.slice(0,4).map(sc=>socBG[sc].g) }
+        ], { onCatClick: (ci, lb) => `toggleCrossSoc('${lb}')`, activeKey: state.socCat!=='ALL'?state.socCat:null })}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 class="font-bold">Minority Religion Reference (AY 2025–26, NON-ADDITIVE)</h2>
+        <span class="badge b-st">Not in 2026–27 export • Never added to totals</span>
+      </div>
+      ${svgHorizBar([
+        { label:'Muslim', val:mMus, lbl:fmt(mMus)+' ('+((mMus/Math.max(1,mMus+mChr+mOth))*100).toFixed(1)+'%)', color:'#0ea5e9' },
+        { label:'Christian', val:mChr, lbl:fmt(mChr)+' ('+((mChr/Math.max(1,mMus+mChr+mOth))*100).toFixed(1)+'%)', color:'#8b5cf6' },
+        { label:'Other Minorities', val:mOth, lbl:fmt(mOth), color:'#64748b' }
+      ], { padL: 150, rowH: 30 })}
+    </div>
+
+    <div class="panel space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold">Mandal-Wise Gender, GPI &amp; Social Category Table (${yr})</h2>
+        <span class="text-[12.5px] text-[var(--muted-foreground)]">Click any row to cross-filter Mandal across all reports</span>
+      </div>
+      <div class="tbl-wrap" style="max-height:520px;overflow-y:auto">
+        <table class="dt">
+          <thead><tr>
+            <th>Code</th><th>Mandal Name</th>
+            <th class="num">Boys</th><th class="num">Girls</th><th class="num">Total</th><th class="num">Girls %</th><th class="num">GPI</th>
+            <th class="num">GENERAL</th><th class="num">OBC</th><th class="num">SC</th><th class="num">ST</th><th class="num">NA</th><th class="num">SC+ST %</th>
+          </tr></thead>
+          <tbody>
+            ${mRows.map(r => `<tr class="cursor-pointer" ${(state.mandal===r.key)?'style="background:rgba(29,78,216,0.12)"':''} onclick="toggleCrossMandal('${r.key}')">
+              <td class="font-mono">${r.code}</td>
+              <td class="font-semibold whitespace-nowrap">${r.name}</td>
+              <td class="num">${fmt(r.b)}</td><td class="num">${fmt(r.g)}</td><td class="num font-bold">${fmt(r.t)}</td>
+              <td class="num">${r.gShare!==null?r.gShare.toFixed(1)+'%':'—'}</td>
+              <td class="num font-semibold">${fmtGPI(r.gpi)}</td>
+              <td class="num">${fmt(r.soc.GENERAL)}</td><td class="num">${fmt(r.soc.OBC)}</td><td class="num">${fmt(r.soc.SC)}</td><td class="num">${fmt(r.soc.ST)}</td><td class="num">${fmt(r.soc.NA)}</td>
+              <td class="num">${r.scStPct!==null?r.scStPct.toFixed(1)+'%':'—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
 function viewMgmt5() {
   const yIdxs = [4,5,6,7,8];
   const yLbls = yIdxs.map(i => DATA.years[i]); // 2022-23 .. 2026-27
@@ -881,16 +1386,27 @@ function viewMgmt5() {
       }
     }
   }
-  // Enrolment & PP dynamically from DATA.cube (respects Mandal, Mgmt Belongs, Mgmt, Stage, multi-select Classes, Gender!)
-  for (const [yi, mi, mgi, ci, b, g] of DATA.cube) {
-    const k = yIdxs.indexOf(yi);
-    if (k === -1) continue;
-    if (!matchMandal(mi)) continue;
-    if (!matchMgmt(mgi)) continue;
-    const bo = ensureB(DATA.mgmtBuckets[mgi]);
-    if (ci < 3) bo.pp[k] += valBG(b, g);
-    if (!matchStageClass(ci)) continue;
-    bo.enr[k] += valBG(b, g);
+  // Enrolment & PP dynamically from DATA.socCube (if Social filter active) or DATA.cube!
+  if (state.socCat !== 'ALL') {
+    for (const [yi, mi, mgi, si, sti, b, g] of DATA.socCube) {
+      const k = yIdxs.indexOf(yi);
+      if (k === -1 || DATA.socList[si] !== state.socCat) continue;
+      if (!matchMandal(mi) || !matchMgmt(mgi)) continue;
+      const bo = ensureB(DATA.mgmtBuckets[mgi]);
+      if (sti === 0) bo.pp[k] += valBG(b, g);
+      if (!stageAllowedByGlobal(sti)) continue;
+      bo.enr[k] += valBG(b, g);
+    }
+  } else {
+    for (const [yi, mi, mgi, ci, b, g] of DATA.cube) {
+      const k = yIdxs.indexOf(yi);
+      if (k === -1) continue;
+      if (!matchMandal(mi) || !matchMgmt(mgi)) continue;
+      const bo = ensureB(DATA.mgmtBuckets[mgi]);
+      if (ci < 3) bo.pp[k] += valBG(b, g);
+      if (!matchStageClass(ci)) continue;
+      bo.enr[k] += valBG(b, g);
+    }
   }
   // Code-level Table 3 (uses mgmtStats for exact codes 10–98; filtered by Mgmt Belongs & Mgmt)
   for (const m of DATA.mgmtStats) {
@@ -1047,15 +1563,40 @@ function viewDashboard() {
   const highRiskMandals = mandals.filter(m => m.streak >= 3 || (m.pct !== null && m.pct <= -2)).length;
   const ti = trendInfo(pct);
 
-  // Stage trend lines across 9 years
+  // Stage trend lines across 9 years (respects Social Category!)
   const stLines = ['PRI','UP','SEC','HS'].map((st, idx) => {
     const d = DATA.years.map(() => 0);
-    for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
-      if (!matchMandal(mi) || !matchMgmt(mgi)) continue;
-      if (DATA.classStage[ci] === st) d[yI] += valBG(b, g);
+    if (state.socCat !== 'ALL') {
+      for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+        if (DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi)) continue;
+        if (DATA.stageOrder[sti] === st) d[yI] += valBG(b, g);
+      }
+    } else {
+      for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+        if (!matchMandal(mi) || !matchMgmt(mgi)) continue;
+        if (DATA.classStage[ci] === st) d[yI] += valBG(b, g);
+      }
     }
     return { name: STAGE_LABEL[st].split(' (')[0], color: SERIES[idx], data: d };
   });
+
+  // Social Category bars for selected year (clickable cross-filter!)
+  const dashSocOrder = ['OBC','SC','GENERAL','ST','NA'];
+  const dashSocCols = ['#2563eb','#16a34a','#f59e0b','#8b5cf6','#64748b'];
+  const dashSocMap = Object.fromEntries(dashSocOrder.map(k=>[k,0]));
+  for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+    if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi) || !stageAllowedByGlobal(sti)) continue;
+    dashSocMap[DATA.socList[si]] += valBG(b, g);
+  }
+  const dashSocSum = Object.values(dashSocMap).reduce((a,b)=>a+b,0);
+  const dashSocBars = dashSocOrder.map((sc,idx)=>({
+    label: sc, val: dashSocMap[sc],
+    lbl: `${fmt(dashSocMap[sc])} (${dashSocSum?((dashSocMap[sc]/dashSocSum)*100).toFixed(1):'0.0'}%)`,
+    color: dashSocCols[idx],
+    onClick: `toggleCrossSoc('${sc}')`,
+    dim: state.socCat!=='ALL' && state.socCat!==sc,
+    active: state.socCat===sc
+  })).filter(x=>x.val>0 || state.socCat===x.label);
 
   // Management distribution for selected year (respects Show All Managements toggle)
   const mgArr = (() => {
@@ -1066,7 +1607,7 @@ function viewDashboard() {
           if (yI !== yi || mgi !== idx || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
           t += valBG(b, g);
         }
-        return { label: name, val: t, lbl: `${fmt(t)} (${cur.t?((t/cur.t)*100).toFixed(1):0}%)`, color: SERIES[idx % SERIES.length] };
+        return { label: name, val: t, lbl: `${fmt(t)} (${cur.t?((t/cur.t)*100).toFixed(1):0}%)`, color: SERIES[idx % SERIES.length], onClick: `toggleCrossMgmt('${name}')`, dim: state.mgmt!=='ALL' && Number(state.mgmt)!==idx, active: state.mgmt===String(idx) };
       }).filter(x => x.val > 0).sort((a,b) => b.val - a.val);
     }
     const mbOrder = ['Govt','Private','Government Aided','Central Govt.'];
@@ -1078,14 +1619,14 @@ function viewDashboard() {
         if (mbOfBucket(DATA.mgmtBuckets[mgi]) !== mb) continue;
         t += valBG(b, g);
       }
-      return { label: mb, val: t, lbl: `${fmt(t)} (${cur.t?((t/cur.t)*100).toFixed(1):0}%)`, color: mbCols[idx] };
+      return { label: mb, val: t, lbl: `${fmt(t)} (${cur.t?((t/cur.t)*100).toFixed(1):0}%)`, color: mbCols[idx], onClick: `toggleCrossMgmt('${mb}')`, dim: state.mgmtBelongs!=='ALL' && state.mgmtBelongs!==mb, active: state.mgmtBelongs===mb };
     }).filter(x => x.val > 0).sort((a,b) => b.val - a.val);
   })();
 
   // Top/bottom mandal growth/decline diverging bar
   const mSort = [...mandals].filter(m => m.pct !== null).sort((a,b) => b.pct - a.pct);
   const mChartItems = yi > 0
-    ? [...mSort.slice(0, 8), ...mSort.slice(-8)].map(m => ({ label: m.name, val: m.pct, extra: `${fmt(m.prev)} → ${fmt(m.cur)} (${m.diff>=0?'+':''}${fmt(m.diff)})` }))
+    ? [...mSort.slice(0, 8), ...mSort.slice(-8)].map(m => ({ label: m.name, val: m.pct, extra: `${fmt(m.prev)} → ${fmt(m.cur)} (${m.diff>=0?'+':''}${fmt(m.diff)}) • Click to filter`, onClick: `toggleCrossMandal('${m.key}')`, dim: state.mandal!=='ALL' && state.mandal!==String(m.key), active: state.mandal===String(m.key) }))
     : [];
 
   // Class heatmap (2020-21 to 2026-27, C1-C12)
@@ -1179,6 +1720,22 @@ function viewDashboard() {
 
     <div class="panel">
       <div class="flex items-center justify-between mb-2">
+        <h2 class="font-bold">Gender-Wise Bar Graph (${yr}) — Click to Filter</h2>
+        <span class="text-[12.5px] text-[var(--muted-foreground)]">GPI: <strong>${fmtGPI(gpi)}</strong></span>
+      </div>
+      ${svgGroupedBar(['Boys','Girls'], [{ name:'Students', color:'#2563eb', data:[cur.b, cur.g], onClick:(ci)=>ci===0?"toggleCrossGender('B')":"toggleCrossGender('G')" }], { h: 220, activeKey: state.gender==='B'?'Boys':(state.gender==='G'?'Girls':null) })}
+    </div>
+
+    <div class="panel">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="font-bold">Social Category Bar Graph (${yr}) — Click to Filter</h2>
+        <button class="btn py-0.5 px-2 text-xs" onclick="setTab('gms')">Full Gender / Mgmt / Social Report →</button>
+      </div>
+      ${svgHorizBar(dashSocBars, { padL: 105, rowH: 30 })}
+    </div>
+
+    <div class="panel">
+      <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-bold">Apparent Transition Rates (%) — Cohort Proxy</h2>
         <span class="text-[13px] text-[var(--muted-foreground)]">Bottleneck: Class X → XI</span>
       </div>
@@ -1232,10 +1789,18 @@ function viewTrends() {
   // Stage matrix
   const stRows = DATA.years.map((y,yi) => {
     const o = { y, PP:0, PRI:0, UP:0, SEC:0, HS:0, C1_12:0, B:0, G:0 };
-    for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
-      if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi)) continue;
-      o[DATA.classStage[ci]] += valBG(b, g);
-      if (ci >= 3) { o.C1_12 += valBG(b, g); o.B += b; o.G += g; }
+    if (state.socCat !== 'ALL') {
+      for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+        if (yI !== yi || DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi)) continue;
+        o[DATA.stageOrder[sti]] += valBG(b, g);
+        if (sti >= 1) { o.C1_12 += valBG(b, g); o.B += b; o.G += g; }
+      }
+    } else {
+      for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+        if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi)) continue;
+        o[DATA.classStage[ci]] += valBG(b, g);
+        if (ci >= 3) { o.C1_12 += valBG(b, g); o.B += b; o.G += g; }
+      }
     }
     return o;
   });
@@ -1286,6 +1851,16 @@ function viewTrends() {
     ${kpi('YoY (25–26 → 26–27)', fmtPct(pctYoY), `${fmt(stRows[8].C1_12 - stRows[7].C1_12)} students`)}
     ${kpi('Pre-Pandemic (19–20)', fmt(pre2), 'Pandemic Avg (20–22): '+fmt(panAvg))}
     ${kpi('Post-Pandemic Avg', fmt(postAvg), '2022–23 to 2026–27 (5 yrs)')}
+  </div>
+
+  <div class="panel">
+    <h2 class="font-bold mb-2">5-Year Stage-Wise Enrolment Bar Graph (2022–23 to 2026–27)</h2>
+    ${svgGroupedBar(stRows.slice(4).map(r=>r.y.slice(2)), [
+      { name:'Primary (I–V)', color:'#2563eb', data:stRows.slice(4).map(r=>r.PRI) },
+      { name:'UP (VI–VIII)', color:'#16a34a', data:stRows.slice(4).map(r=>r.UP) },
+      { name:'Secondary (IX–X)', color:'#f59e0b', data:stRows.slice(4).map(r=>r.SEC) },
+      { name:'Hr. Sec (XI–XII)', color:'#8b5cf6', data:stRows.slice(4).map(r=>r.HS) }
+    ], { w: 920, h: 270 })}
   </div>
 
   <div class="panel">
@@ -1522,6 +2097,14 @@ function viewMandals() {
     </div>
   </div>
 
+  <div class="panel">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-bold">Top 15 Mandals by Enrolment (${yr}) — Click Bar to Cross-Filter</h2>
+      <span class="text-[12.5px] text-[var(--muted-foreground)]">${state.socCat!=='ALL'?'Social: '+state.socCat:'All Castes'}</span>
+    </div>
+    ${svgHorizBar([...rows].sort((a,b)=>b.cur-a.cur).slice(0,15).map(r=>({label:r.name,val:r.cur,lbl:fmt(r.cur)+' ('+fmtPct(r.pct,1)+')',color:r.pct!==null&&r.pct<-2?'#ea580c':'#2563eb',onClick:`toggleCrossMandal('${r.key}')`,dim:state.mandal!=='ALL'&&state.mandal!==String(r.key),active:state.mandal===String(r.key)})), { padL: 190, rowH: 25 })}
+  </div>
+
   <div class="panel space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -1555,7 +2138,7 @@ function viewMandals() {
           ${rows.map(r => {
             const ti = trendInfo(r.pct);
             const belowAvg = distAvgPct !== null && r.pct !== null && r.pct < distAvgPct;
-            return `<tr>
+            return `<tr class="cursor-pointer" ${state.mandal===String(r.key)?'style="background:rgba(29,78,216,0.12)"':''} onclick="toggleCrossMandal('${r.key}')">
               <td class="font-mono">${r.code}</td>
               <td class="font-medium whitespace-nowrap">${r.name}${belowAvg?' <span class="text-[10px]" style="color:#ea580c" title="Below district average">●</span>':''}</td>
               <td class="num">${svgSpark(colIdxs.map(i=>r.y[i]))}</td>
@@ -1943,9 +2526,16 @@ function viewForecast() {
   const stKey = state.fcStage;
   const hist = DATA.years.map((_, yi) => {
     let t = 0;
-    for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
-      if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi)) continue;
-      if (state.classes.length > 0 ? state.classes.includes(ci) : (stKey === 'C1_12' ? ci >= 3 : DATA.classStage[ci] === stKey)) t += valBG(b, g);
+    if (state.socCat !== 'ALL') {
+      for (const [yI, mi, mgi, si, sti, b, g] of DATA.socCube) {
+        if (yI !== yi || DATA.socList[si] !== state.socCat || !matchMandal(mi) || !matchMgmt(mgi)) continue;
+        if (stKey === 'C1_12' ? sti >= 1 : DATA.stageOrder[sti] === stKey) t += valBG(b, g);
+      }
+    } else {
+      for (const [yI, mi, mgi, ci, b, g] of DATA.cube) {
+        if (yI !== yi || !matchMandal(mi) || !matchMgmt(mgi)) continue;
+        if (state.classes.length > 0 ? state.classes.includes(ci) : (stKey === 'C1_12' ? ci >= 3 : DATA.classStage[ci] === stKey)) t += valBG(b, g);
+      }
     }
     return t;
   });
@@ -2263,10 +2853,18 @@ function viewSummary() {
 
   // Management Belongs shares for selected year
   const mbMap = new Map(['Govt','Private','Government Aided','Central Govt.'].map(k=>[k,0]));
-  for (const [yI,mi,mgi,ci,b,g] of DATA.cube) {
-    if (yI!==yi || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
-    const k = mbOfBucket(DATA.mgmtBuckets[mgi]);
-    mbMap.set(k, (mbMap.get(k)||0) + valBG(b,g));
+  if (state.socCat !== 'ALL') {
+    for (const [yI,mi,mgi,si,sti,b,g] of DATA.socCube) {
+      if (yI!==yi || DATA.socList[si]!==state.socCat || !matchMandal(mi) || !matchMgmt(mgi) || !stageAllowedByGlobal(sti)) continue;
+      const k = mbOfBucket(DATA.mgmtBuckets[mgi]);
+      mbMap.set(k, (mbMap.get(k)||0) + valBG(b,g));
+    }
+  } else {
+    for (const [yI,mi,mgi,ci,b,g] of DATA.cube) {
+      if (yI!==yi || !matchMandal(mi) || !matchMgmt(mgi) || !matchStageClass(ci)) continue;
+      const k = mbOfBucket(DATA.mgmtBuckets[mgi]);
+      mbMap.set(k, (mbMap.get(k)||0) + valBG(b,g));
+    }
   }
   // Linear forecast 2027-28 & 2030-31 from ys[4..8]
   const pts = [0,1,2,3,4].map(i=>({x:i,y:ys[4+i].t}));
